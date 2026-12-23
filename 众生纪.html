@@ -1,0 +1,2429 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>众生纪 · Echoes of You</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@500;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
+<style>
+:root{
+  --gold:#f6d38b; --gold-deep:#d7a85a; --cyan:#7fe3d4; --violet:#b79cff; --coral:#ff9a7a;
+  --ink:#070b18; --panel:rgba(9,15,31,.82); --line:rgba(255,255,255,.08);
+  --text:#f4efe2; --muted:#9aa7c2; --serif:'Noto Serif SC','Songti SC','STSong',serif;
+  --sans:'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#060a15;color:var(--text);font-family:var(--sans);-webkit-font-smoothing:antialiased;user-select:none}
+button,input,textarea{font-family:var(--sans)}
+canvas#game{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+#vignette{position:fixed;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,transparent 48%,rgba(2,5,14,.58) 100%)}
+.hud{position:fixed;z-index:5;pointer-events:none;transition:opacity .5s ease}
+body:not(.started) .hud{opacity:0;visibility:hidden}
+.panel{background:linear-gradient(155deg,rgba(12,20,40,.86),rgba(7,12,26,.7));border:1px solid rgba(246,211,139,.17);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 14px 44px rgba(0,0,0,.28)}
+.eyebrow{font-size:10.5px;letter-spacing:.24em;color:var(--gold);font-weight:600;text-transform:uppercase}
+.tiny{font-size:11px;line-height:1.65;color:var(--muted)}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-thumb{background:rgba(246,211,139,.28);border-radius:99px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ===== HUD ===== */
+.brand{left:24px;top:18px;display:flex;align-items:center;gap:12px}
+.brand::before{content:"";position:absolute;left:-34px;top:-26px;width:300px;height:160px;background:radial-gradient(ellipse at 22% 26%,rgba(4,8,18,.86),rgba(4,8,18,.52) 46%,transparent 72%);filter:blur(3px);z-index:-1;pointer-events:none}
+.brand h1,.region-line{text-shadow:0 2px 10px rgba(0,0,0,.75)}
+.sigil{width:42px;height:42px;border-radius:50%;border:1px solid rgba(246,211,139,.5);display:grid;place-items:center;color:var(--gold);font-size:19px;background:radial-gradient(circle at 35% 30%,rgba(246,211,139,.22),rgba(9,15,31,.7));box-shadow:0 0 22px rgba(246,211,139,.18) inset,0 6px 22px rgba(0,0,0,.3)}
+.brand h1{font-family:var(--serif);font-size:22px;font-weight:900;letter-spacing:.2em;margin:0;line-height:1.1}
+.brand small{display:block;font-size:8.5px;letter-spacing:.34em;color:rgba(244,239,226,.45);margin-top:4px}
+.region-line{left:78px;top:64px;display:flex;align-items:center;gap:8px;font-size:11.5px;color:rgba(244,239,226,.65);letter-spacing:.08em}
+.region-line .rdot{width:5px;height:5px;border-radius:50%;background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+#questCard{left:24px;top:102px;width:316px;padding:15px 17px;border-radius:16px;pointer-events:auto}
+.q-top{display:flex;justify-content:space-between;align-items:center;font-size:10px;letter-spacing:.2em;color:var(--gold)}
+.q-step{color:rgba(244,239,226,.4);letter-spacing:.12em}
+.q-title{font-family:var(--serif);font-size:20px;font-weight:700;margin:8px 0 6px;line-height:1.35}
+.q-text{font-size:13px;line-height:1.65;color:#cbd3e4}
+.q-dist{font-size:11.5px;color:var(--gold);margin-top:8px;letter-spacing:.04em}
+#sideTracker{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+#sideTracker:empty,#aiTracker:empty{display:none}
+.tracker-row{font-size:11.5px;line-height:1.55;padding:7px 10px;border-radius:10px;background:rgba(127,227,212,.08);border-left:2px solid var(--cyan);color:#cfe5e1}
+.tracker-row b{color:#e9fbf7;font-weight:600}
+.tracker-row.ai{border-left-color:var(--gold);background:rgba(246,211,139,.08);color:#f0e2c2}
+.tracker-row.done{opacity:.55;border-left-color:#8fa0b8}
+#aiTracker{margin-top:6px}
+#resBar{top:18px;right:24px;display:flex;gap:8px;pointer-events:auto}
+.res{display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;background:rgba(9,15,31,.8);border:1px solid rgba(255,255,255,.08);backdrop-filter:blur(12px);font-size:13px;font-weight:600;white-space:nowrap}
+.res i{font-style:normal;color:var(--gold);font-size:13px}
+.res.wish i{color:#ffe08a}.res.mark i{color:var(--cyan)}
+.res small{font-weight:400;color:#97a3bd;font-size:11px}
+#miniWrap{top:66px;right:24px;width:244px;border-radius:18px;pointer-events:auto}
+#minimap{display:block;width:240px;height:163px;border-radius:16px;background:#0c1a20;cursor:pointer}
+#memWidget{top:242px;right:24px;width:244px;padding:11px 13px 12px;border-radius:16px;pointer-events:auto;cursor:pointer;transition:.2s}
+#memWidget:hover{border-color:rgba(246,211,139,.42);transform:translateY(-1px)}
+.mw-head{display:flex;justify-content:space-between;align-items:center;font-size:10px;letter-spacing:.16em;color:var(--gold);margin-bottom:8px}
+.mw-head span:last-child{color:rgba(244,239,226,.45);letter-spacing:.04em}
+.mw-row{margin-top:7px}
+.mw-lab{display:flex;justify-content:space-between;font-size:10.5px;color:#cbd3e4;margin-bottom:4px}
+.mw-lab span:last-child{color:var(--gold)}
+.segbar{display:flex;height:5px;border-radius:99px;overflow:hidden;background:rgba(255,255,255,.07);gap:1px}
+.segbar span{display:block;height:100%}
+#feedPanel{right:24px;bottom:24px;width:300px;padding:11px 14px 12px;border-radius:16px;pointer-events:auto}
+.feed-head{display:flex;justify-content:space-between;font-size:9.5px;letter-spacing:.2em;color:#97a3bd;margin-bottom:8px}
+.feed-head span:last-child{color:var(--cyan)}
+#feedList{display:flex;flex-direction:column;gap:7px;max-height:156px;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,#000 78%,rgba(0,0,0,.15) 100%);mask-image:linear-gradient(180deg,#000 78%,rgba(0,0,0,.15) 100%)}
+.feed-item{font-size:11.5px;line-height:1.55;color:#c7d0e2;animation:feedIn .35s ease both}
+.ftag{display:inline-block;font-size:9px;padding:1px 5px;border-radius:4px;margin-right:5px;vertical-align:1.5px;border:1px solid rgba(255,255,255,.14);color:#aab6cd}
+.ftag.world{color:#ffe3a8;border-color:rgba(246,211,139,.4);background:rgba(246,211,139,.08)}
+.ftag.echo{color:#cfc1ff;border-color:rgba(183,156,255,.35);background:rgba(183,156,255,.08)}
+.ftag.quest{color:#a7ece0;border-color:rgba(127,227,212,.35);background:rgba(127,227,212,.08)}
+.ftag.proxy{color:#ffd0a8;border-color:rgba(255,154,122,.35);background:rgba(255,154,122,.08)}
+.ftag.ai{color:#ffe3a8;border-color:rgba(246,211,139,.35);background:rgba(246,211,139,.08)}
+@keyframes feedIn{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:none}}
+#playerCard{left:24px;bottom:24px;width:318px;padding:13px 14px 12px;border-radius:18px;pointer-events:auto}
+.pc-top{display:flex;gap:12px;align-items:center}
+.avatar{width:56px;height:56px;flex:none;border-radius:15px;background:radial-gradient(circle at 50% 35%,rgba(246,211,139,.2),rgba(8,13,28,.7));border:1px solid rgba(246,211,139,.35);overflow:hidden;display:grid;place-items:center}
+.avatar canvas{width:56px;height:56px;display:block}
+.pc-main{flex:1;min-width:0}
+.pc-name{display:flex;align-items:baseline;gap:7px;font-family:var(--serif);font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc-origin{font-family:var(--sans);font-size:10px;font-weight:500;color:var(--gold);border:1px solid rgba(246,211,139,.3);padding:1px 6px;border-radius:99px;flex:none}
+.hpbar{height:6px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:7px}
+.hpfill{height:100%;width:100%;background:linear-gradient(90deg,#5bd6b4,#f6d38b);border-radius:99px;transition:width .25s}
+.hp-text{display:flex;justify-content:space-between;font-size:9.5px;color:#8f9cb6;margin-top:3px}
+.align-chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.chip{font-size:9.5px;padding:2px 7px;border-radius:99px;background:rgba(255,255,255,.055);color:#cbd3e4;border:1px solid rgba(255,255,255,.07);white-space:nowrap}
+.card-actions{display:flex;gap:8px;margin-top:10px}
+.btn-mini{border:1px solid rgba(246,211,139,.28);background:rgba(246,211,139,.07);color:#f2e3c2;font-size:11.5px;font-weight:500;padding:7px 11px;border-radius:10px;cursor:pointer;transition:.18s;white-space:nowrap}
+.btn-mini:hover{background:rgba(246,211,139,.16);border-color:rgba(246,211,139,.55)}
+.card-actions .btn-mini{flex:1;text-align:center}
+#dock{left:50%;bottom:24px;transform:translateX(-50%);display:flex;gap:6px;padding:8px;border-radius:24px;background:rgba(8,13,27,.76);border:1px solid rgba(255,255,255,.08);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);pointer-events:auto;box-shadow:0 14px 44px rgba(0,0,0,.3)}
+.dock-btn{position:relative;width:62px;border:0;background:transparent;color:#e9e2d0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font-family:var(--sans);font-size:10.5px;padding:6px 2px;border-radius:16px;transition:.18s}
+.dock-btn:hover{background:rgba(246,211,139,.1);transform:translateY(-2px)}
+.dock-ico{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:15px;font-weight:700;color:#141a2e;background:linear-gradient(145deg,#fbe3ae,#d7a85a);box-shadow:0 4px 14px rgba(246,211,139,.22)}
+.dock-btn:nth-child(2) .dock-ico{background:linear-gradient(145deg,#a7f1e4,#4aa99b)}
+.dock-btn:nth-child(3) .dock-ico{background:linear-gradient(145deg,#ddccff,#8d75d9);color:#fff}
+.dock-btn:nth-child(4) .dock-ico{background:linear-gradient(145deg,#ffc5aa,#d67a5e);color:#2a1620}
+.dock-btn:nth-child(5) .dock-ico{background:linear-gradient(145deg,#c6d4f2,#7388b8);color:#111a2c}
+.dock-btn em{position:absolute;top:3px;right:6px;font-style:normal;font-size:8.5px;font-weight:700;color:rgba(244,239,226,.5);border:1px solid rgba(255,255,255,.14);border-radius:4px;padding:0 3px;line-height:1.35}
+#interactHint{left:50%;bottom:114px;transform:translateX(-50%);padding:8px 15px;border-radius:99px;background:rgba(8,13,27,.88);border:1px solid rgba(246,211,139,.4);font-size:12.5px;display:none;align-items:center;gap:8px;pointer-events:none;white-space:nowrap;box-shadow:0 8px 28px rgba(0,0,0,.35)}
+#interactHint.show{display:flex}
+#interactHint kbd{font-family:var(--sans);font-size:10px;font-weight:700;background:linear-gradient(145deg,#fbe3ae,#d7a85a);color:#1a1424;border-radius:5px;padding:2px 6px}
+
+/* NPC mode */
+#npcBanner{position:fixed;z-index:7;top:20px;left:50%;transform:translateX(-50%);display:none;align-items:center;gap:9px;padding:9px 16px;border-radius:999px;background:rgba(11,18,36,.9);border:1px solid rgba(246,211,139,.42);backdrop-filter:blur(14px);font-size:12px;color:#f4e6c8;white-space:nowrap;box-shadow:0 10px 34px rgba(0,0,0,.35)}
+body.mode-npc #npcBanner{display:flex}
+.live-dot{width:7px;height:7px;border-radius:50%;background:#8ff5d8;box-shadow:0 0 10px #8ff5d8;animation:pulseDot 1.6s infinite}
+@keyframes pulseDot{50%{opacity:.35;transform:scale(.8)}}
+#npcHud{display:none;left:50%;bottom:24px;transform:translateX(-50%);width:min(590px,calc(100vw - 48px));padding:15px 17px;border-radius:20px;pointer-events:auto;border-color:rgba(246,211,139,.34)}
+body.mode-npc #npcHud{display:block}
+body.mode-npc #playerCard,body.mode-npc #dock,body.mode-npc #interactHint,body.mode-npc #touchActions,body.mode-npc #joystick{display:none!important}
+.npc-hud-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.npc-hud-title{font-family:var(--serif);font-size:18px;font-weight:700;display:flex;align-items:center;gap:8px;color:#f8e8c4}
+.npc-intro{font-size:12px;line-height:1.6;color:#b9c3d8;margin-top:4px}
+.npc-stats{display:flex;align-items:baseline;gap:5px;font-size:10.5px;color:#93a0b9;white-space:nowrap;flex-wrap:wrap;justify-content:flex-end;max-width:190px}
+.npc-stats b{font-family:var(--serif);font-size:19px;color:var(--gold);margin-left:5px}
+.npc-logs{display:flex;flex-direction:column;gap:6px;margin:11px 0 10px;max-height:112px;overflow:auto}
+.npc-log{font-size:11.5px;line-height:1.55;color:#c9d3e6;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.04);animation:feedIn .35s ease both}
+.npc-log b{color:#ffe3a8;font-weight:600}
+.npc-log span{color:#8ff5d8;margin-left:4px;white-space:nowrap}
+.npc-empty{font-size:11.5px;color:#8592ac;padding:8px 2px}
+.npc-actions{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.btn-primary.small{padding:9px 18px;font-size:13px}
+
+/* region banner, toasts */
+#regionBanner{position:fixed;z-index:6;left:50%;top:19%;transform:translate(-50%,-12px);text-align:center;opacity:0;pointer-events:none;transition:opacity .8s ease,transform .8s ease}
+#regionBanner.show{opacity:1;transform:translate(-50%,0)}
+.rb-name{font-family:var(--serif);font-size:44px;font-weight:900;letter-spacing:.38em;margin-left:.38em;color:#fff4de;text-shadow:0 4px 34px rgba(0,0,0,.8),0 0 40px rgba(246,211,139,.25)}
+.rb-sub{font-size:11.5px;letter-spacing:.32em;color:rgba(244,239,226,.7);margin-top:6px;text-shadow:0 2px 12px rgba(0,0,0,.8)}
+#toastWrap{position:fixed;z-index:70;top:18px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;width:min(560px,calc(100vw - 32px))}
+.toast{padding:10px 16px;border-radius:13px;background:rgba(8,13,28,.94);border:1px solid rgba(246,211,139,.34);box-shadow:0 12px 36px rgba(0,0,0,.45);font-size:12.5px;line-height:1.55;color:#f5ecd8;text-align:center;animation:toastIn .3s ease both;max-width:100%}
+.toast.out{animation:toastOut .35s ease forwards}
+.toast.good{border-color:rgba(127,227,212,.5)}
+@keyframes toastIn{from{opacity:0;transform:translateY(-10px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes toastOut{to{opacity:0;transform:translateY(-8px)}}
+
+/* touch controls */
+#joystick{position:fixed;z-index:6;left:18px;bottom:20px;width:118px;height:118px;border-radius:50%;background:rgba(8,13,27,.5);border:1px solid rgba(246,211,139,.28);display:none;touch-action:none;backdrop-filter:blur(8px)}
+#joyKnob{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fbe3ae,#c8954c);box-shadow:0 4px 16px rgba(0,0,0,.4);pointer-events:none}
+#touchActions{position:fixed;z-index:6;right:16px;bottom:24px;display:none;gap:10px;align-items:center}
+.touch-btn{width:58px;height:58px;border-radius:50%;border:1px solid rgba(246,211,139,.45);background:rgba(9,15,31,.82);color:#f5ecd8;font-size:12px;font-weight:600;display:grid;place-items:center;backdrop-filter:blur(10px);touch-action:manipulation}
+.touch-btn.main{background:linear-gradient(145deg,#fbe3ae,#d7a85a);color:#1a1424;border:0;width:66px;height:66px;font-size:13px}
+body:not(.started) #joystick,body:not(.started) #touchActions{display:none!important}
+
+/* ===== overlays ===== */
+.overlay{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(3,6,16,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);overflow:auto}
+.overlay.show{display:flex;animation:fadeIn .25s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes riseIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.sheet{position:relative;width:min(720px,100%);max-height:calc(100vh - 44px);overflow:auto;border-radius:24px;padding:26px 28px;background:linear-gradient(155deg,rgba(17,26,49,.985),rgba(8,13,28,.985));border:1px solid rgba(246,211,139,.2);box-shadow:0 26px 86px rgba(0,0,0,.55);animation:riseIn .3s ease both}
+.sheet.wide{width:min(860px,100%)}
+.sheet-title{font-family:var(--serif);font-size:26px;font-weight:900;margin:8px 0 8px;line-height:1.35;color:#fbf2df}
+.sheet-desc{font-size:13px;line-height:1.8;color:#b5c0d7;margin:0 0 16px}
+.x{position:absolute;top:13px;right:15px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.045);color:#cfd6e6;font-size:19px;line-height:1;cursor:pointer;z-index:3;transition:.18s}
+.x:hover{background:rgba(255,255,255,.1);color:#fff}
+.btn-primary{border:0;cursor:pointer;font-family:var(--sans);font-weight:700;font-size:15px;color:#1a1424;padding:13px 25px;border-radius:999px;background:linear-gradient(135deg,#ffe7ad,#e4b05e 60%,#c88f45);box-shadow:0 10px 30px rgba(228,176,94,.28),inset 0 1px 0 rgba(255,255,255,.5);transition:.2s;white-space:nowrap}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 15px 38px rgba(228,176,94,.4)}
+.btn-primary:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:none}
+.btn-ghost{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);color:var(--text);cursor:pointer;font-size:14px;padding:12px 22px;border-radius:999px;transition:.2s;white-space:nowrap}
+.btn-ghost:hover{background:rgba(255,255,255,.09);border-color:rgba(246,211,139,.5)}
+.sheet-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:18px}
+.sheet-actions .btn-primary,.sheet-actions .btn-ghost{flex:1;text-align:center;justify-content:center}
+.field-label{display:block;font-size:11px;letter-spacing:.1em;color:#9ba8c2;margin:14px 0 7px;font-weight:500}
+.text-input,textarea.text-input{width:100%;border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.045);border-radius:12px;color:#f4efe2;font-size:14px;padding:11px 13px;outline:none;transition:.18s;resize:vertical;line-height:1.6}
+.text-input:focus{border-color:rgba(246,211,139,.55);background:rgba(246,211,139,.05);box-shadow:0 0 0 3px rgba(246,211,139,.08)}
+.info-box{font-size:12px;line-height:1.7;color:#aab6cd;padding:10px 13px;border-radius:12px;background:rgba(127,227,212,.06);border:1px solid rgba(127,227,212,.18);margin-top:12px}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#cbd3e4}
+.badge.on{background:rgba(127,227,212,.12);border-color:rgba(127,227,212,.38);color:#a9eee2}
+
+/* splash */
+#splash{z-index:40;justify-content:flex-start;padding:0 6vw;background:linear-gradient(90deg,rgba(4,8,18,.96) 0%,rgba(4,8,18,.86) 36%,rgba(4,8,18,.34) 74%,rgba(4,8,18,.55) 100%);backdrop-filter:none;-webkit-backdrop-filter:none;overflow:hidden}
+#splash::before{content:'';position:absolute;width:70vw;height:70vw;right:-18vw;top:-20vw;border-radius:50%;background:radial-gradient(circle,rgba(246,211,139,.14),transparent 62%);pointer-events:none}
+#splash::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 20% 50%,transparent 40%,rgba(3,6,15,.55) 100%);pointer-events:none}
+.splash-inner{position:relative;z-index:2;max-width:690px;animation:riseIn .9s cubic-bezier(.2,.8,.2,1) both}
+.splash-eyebrow{display:inline-flex;align-items:center;gap:9px;font-size:10.5px;letter-spacing:.26em;color:var(--gold);border:1px solid rgba(246,211,139,.32);padding:7px 14px;border-radius:999px;background:rgba(246,211,139,.06)}
+.splash h1{font-family:var(--serif);font-size:clamp(68px,8.2vw,118px);line-height:1;margin:22px 0 4px;letter-spacing:.1em;font-weight:900;background:linear-gradient(180deg,#fff9ea 0%,#f6d38b 55%,#b98446 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 12px 40px rgba(246,211,139,.2))}
+.splash .latin{font-size:13px;letter-spacing:.52em;color:rgba(244,239,226,.62);margin-left:6px}
+.splash .tagline{font-family:var(--serif);font-size:clamp(21px,2.3vw,31px);font-weight:700;margin:26px 0 12px;color:#fff4de;letter-spacing:.06em}
+.splash .desc{font-size:14.5px;line-height:1.9;color:#b6c1d8;max-width:610px;margin:0 0 22px}
+.pillars{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 26px;max-width:650px}
+.pillar{padding:12px 13px;border-radius:14px;background:rgba(10,17,34,.62);border:1px solid rgba(255,255,255,.085);backdrop-filter:blur(10px)}
+.pillar b{display:block;font-family:var(--serif);font-size:15px;color:#f6e5bf;margin-bottom:4px}
+.pillar span{display:block;font-size:11.5px;line-height:1.55;color:#93a0b9}
+.splash-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.splash-actions .btn-primary{padding:15px 30px;font-size:16px}
+.splash-foot{margin-top:22px;font-size:10.5px;line-height:1.7;color:rgba(244,239,226,.4);letter-spacing:.03em}
+@keyframes floatSlow{50%{transform:translateY(-10px)}}
+
+/* lore modal */
+.lore-pillars{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+.lore-card{padding:14px;border-radius:14px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.075)}
+.lore-card b{display:block;font-family:var(--serif);font-size:16px;color:#f6e5bf;margin-bottom:5px}
+.lore-card span{font-size:12px;line-height:1.7;color:#aab6cd;display:block}
+.lore-quote{font-family:var(--serif);font-size:17px;line-height:1.9;color:#f0e3c8;border-left:2px solid var(--gold);padding:4px 0 4px 16px;margin:14px 0}
+
+/* creator */
+#creator .sheet{width:min(980px,100%);display:grid;grid-template-columns:360px 1fr;gap:28px;padding:24px 26px}
+.creator-left{position:relative;border-radius:20px;background:radial-gradient(circle at 50% 36%,rgba(246,211,139,.15),rgba(12,19,38,.55) 62%);border:1px solid rgba(255,255,255,.07);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 10px 14px;overflow:hidden;min-height:470px}
+.creator-left::before{content:'';position:absolute;inset:18px;border:1px solid rgba(246,211,139,.12);border-radius:150px 150px 18px 18px;pointer-events:none}
+#avatarPreview{display:block;width:320px;height:380px;position:relative;z-index:1}
+.preview-name{position:relative;z-index:1;font-family:var(--serif);font-size:19px;font-weight:700;color:#fbf2df;text-align:center;line-height:1.3}
+.preview-sub{position:relative;z-index:1;font-size:11px;color:var(--gold);letter-spacing:.14em;margin-top:5px;text-align:center}
+.creator-right{padding:8px 4px 4px 0}
+.creator-right h2{font-family:var(--serif);font-size:27px;font-weight:900;margin:7px 0 7px;color:#fbf2df}
+.creator-right>p{font-size:12.5px;line-height:1.75;color:#aab6cd;margin:0 0 6px}
+.origin-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.origin-card{text-align:left;padding:10px 12px;border-radius:13px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.035);color:#e9e3d6;cursor:pointer;transition:.18s;font-family:var(--sans)}
+.origin-card:hover{border-color:rgba(246,211,139,.4);background:rgba(246,211,139,.06)}
+.origin-card.sel{border-color:rgba(246,211,139,.72);background:rgba(246,211,139,.11);box-shadow:0 0 0 2px rgba(246,211,139,.1)}
+.origin-card b{display:flex;align-items:center;justify-content:space-between;font-family:var(--serif);font-size:15px;color:#f8e8c4;margin-bottom:3px}
+.origin-card b i{font-style:normal;font-family:var(--sans);font-size:9.5px;font-weight:500;color:var(--gold);border:1px solid rgba(246,211,139,.28);border-radius:99px;padding:1px 6px}
+.origin-card span{display:block;font-size:11px;line-height:1.55;color:#98a6c0}
+.hair-row{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.hair-btn{padding:9px 4px;border-radius:11px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.035);color:#cfd8e9;cursor:pointer;font-size:11.5px;transition:.18s}
+.hair-btn:hover{border-color:rgba(246,211,139,.4)}
+.hair-btn.sel{border-color:rgba(246,211,139,.72);background:rgba(246,211,139,.12);color:#fbf0d8}
+.color-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.swatch{width:30px;height:30px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0;outline:2px solid transparent;outline-offset:2px;transition:.15s;box-shadow:inset 0 0 0 2px rgba(7,11,24,.65)}
+.swatch:hover{transform:scale(1.08)}
+.swatch.sel{outline-color:rgba(246,211,139,.9);transform:scale(1.08)}
+.creator-enter{width:100%;margin-top:18px;padding:14px 22px;font-size:15.5px}
+.creator-note{font-size:10.5px;line-height:1.65;color:#7f8ca6;margin-top:10px}
+
+/* dialogue */
+#dlgOverlay{z-index:35;align-items:flex-end;padding:0 22px 22px;background:linear-gradient(180deg,rgba(3,6,16,.12),rgba(3,6,16,.64));backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+.dlg-card{position:relative;width:min(860px,100%);max-height:78vh;overflow:auto;border-radius:24px;padding:20px 25px 21px;background:linear-gradient(160deg,rgba(15,23,44,.985),rgba(8,13,28,.985));border:1px solid rgba(246,211,139,.26);box-shadow:0 26px 86px rgba(0,0,0,.58);animation:dlgIn .28s ease both}
+@keyframes dlgIn{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+.dlg-head{display:flex;align-items:center;gap:12px;margin-bottom:9px;padding-right:36px}
+#dlgPortrait{width:64px;height:64px;flex:none;border-radius:50%;border:1px solid rgba(246,211,139,.36);background:#0c1428}
+.dlg-sigil{display:none;width:64px;height:64px;flex:none;border-radius:50%;place-items:center;font-size:28px;color:#eee6ff;background:radial-gradient(circle at 35% 30%,#7666dc,#1b1644 72%);border:1px solid rgba(183,156,255,.58);box-shadow:0 0 26px rgba(183,156,255,.35)}
+.dlg-name{font-family:var(--serif);font-size:20px;font-weight:700;line-height:1.3}
+.dlg-title{font-size:11px;color:#93a0ba;margin-top:3px;line-height:1.4}
+.dlg-badge{margin-left:auto;font-size:10px;padding:5px 9px;border-radius:999px;background:rgba(127,227,212,.09);border:1px solid rgba(127,227,212,.28);color:#a7ece0;white-space:nowrap}
+.dlg-badge.proxy{background:rgba(183,156,255,.12);border-color:rgba(183,156,255,.34);color:#d3c4ff}
+.dlg-badge.narrator{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.2);color:#e8e2f7}
+.dlg-text{font-size:14.5px;line-height:1.86;color:#eae4d7;min-height:64px;max-height:30vh;overflow:auto;padding-right:4px}
+.dlg-text p{margin:0 0 7px;animation:riseIn .42s ease both}
+.dlg-text p:nth-child(2){animation-delay:.08s}.dlg-text p:nth-child(3){animation-delay:.16s}.dlg-text p:nth-child(4){animation-delay:.24s}
+.dlg-choices{display:flex;flex-direction:column;gap:7px;margin-top:12px}
+.choice-btn{display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:10px 13px;border-radius:13px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.035);color:#f0ebdf;font-size:13.5px;line-height:1.5;cursor:pointer;transition:.18s}
+.choice-btn:hover:not(:disabled){background:rgba(246,211,139,.1);border-color:rgba(246,211,139,.46);transform:translateX(3px)}
+.choice-btn:disabled{opacity:.46;cursor:not-allowed}
+.choice-num{width:23px;height:23px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:10.5px;font-weight:700;color:#1a1424;background:linear-gradient(145deg,#ffe7ad,#d7a85a)}
+.choice-body{flex:1;min-width:0}
+.choice-hint{display:block;font-size:10.5px;line-height:1.5;color:#93a0ba;margin-top:2px}
+.choice-btn:disabled .choice-hint{color:#ff9a8a}
+
+/* npc modal */
+.role-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 4px}
+.role-card{display:flex;gap:9px;align-items:flex-start;text-align:left;padding:10px 10px;border-radius:13px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.035);color:#e9e3d6;cursor:pointer;transition:.18s}
+.role-card:hover{border-color:rgba(246,211,139,.4);background:rgba(246,211,139,.06)}
+.role-card.sel{border-color:rgba(246,211,139,.72);background:rgba(246,211,139,.11);box-shadow:0 0 0 2px rgba(246,211,139,.09)}
+.role-ico{width:30px;height:30px;flex:none;border-radius:50%;display:grid;place-items:center;font-family:var(--serif);font-size:14px;font-weight:700;color:#1b1526;background:linear-gradient(145deg,#fbe3ae,#d7a85a)}
+.role-card b{display:block;font-size:13px;font-weight:600;color:#f8e8c4;line-height:1.4}
+.role-card span{display:block;font-size:10.5px;line-height:1.5;color:#93a0ba;margin-top:2px}
+.intro-row{display:flex;gap:8px;align-items:stretch}
+.intro-row textarea{flex:1;min-height:62px}
+.intro-row .btn-mini{flex:none;align-self:flex-end;padding:10px 12px}
+
+/* AI modal */
+.engine-line{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0 0 14px}
+.ai-quest{padding:16px 17px;border-radius:16px;background:linear-gradient(150deg,rgba(246,211,139,.1),rgba(127,227,212,.055));border:1px solid rgba(246,211,139,.3);margin-bottom:12px}
+.ai-quest.done{border-color:rgba(127,227,212,.42);background:rgba(127,227,212,.07)}
+.aq-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.aq-title{font-family:var(--serif);font-size:19px;font-weight:700;color:#fbf0d8}
+.aq-state{font-size:10px;padding:3px 8px;border-radius:99px;border:1px solid rgba(246,211,139,.35);color:var(--gold);white-space:nowrap}
+.aq-state.done{color:#9ff0e2;border-color:rgba(127,223,212,.42)}
+.aq-story{font-size:12.5px;line-height:1.75;color:#c6d0e3;margin:0 0 10px}
+.aq-obj{font-size:12.5px;color:#f1e5ca;line-height:1.6}
+.aq-obj b{color:var(--gold)}
+.aq-prog{height:6px;border-radius:99px;background:rgba(255,255,255,.09);overflow:hidden;margin:9px 0 5px}
+.aq-prog i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#7fe3d4,#f6d38b);transition:width .3s}
+.aq-meta{display:flex;justify-content:space-between;font-size:10.5px;color:#93a0ba;margin-top:6px;gap:10px;flex-wrap:wrap}
+.ai-empty{text-align:center;padding:26px 14px 22px;border-radius:16px;border:1px dashed rgba(246,211,139,.3);background:rgba(255,255,255,.025);margin-bottom:12px}
+.ai-empty .orb{width:54px;height:54px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;font-size:24px;color:#fff3d9;background:radial-gradient(circle at 35% 30%,#f6d38b,#6d4f98 75%);box-shadow:0 0 34px rgba(246,211,139,.3);animation:floatSlow 3.4s ease-in-out infinite}
+.ai-empty b{display:block;font-family:var(--serif);font-size:17px;color:#f8e8c4;margin-bottom:6px}
+.ai-empty span{font-size:12px;line-height:1.7;color:#98a6c0}
+.ai-thinking{padding:24px 16px;border-radius:16px;border:1px dashed rgba(246,211,139,.34);text-align:center;color:#d6c6a4;font-size:12.5px;line-height:1.8;background:rgba(255,255,255,.025);margin-bottom:12px}
+.dots::after{content:'';animation:dots 1.2s steps(4,end) infinite}
+@keyframes dots{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
+.ai-config{margin-top:16px;border-top:1px solid rgba(255,255,255,.08);padding-top:12px}
+.ai-config summary{cursor:pointer;font-size:12px;color:#aab6cd;outline:none;padding:4px 0}
+.ai-config summary:hover{color:#f0dfb9}
+.ai-config-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.ai-config .field-label{margin-top:9px}
+.ai-config-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+
+/* world ledger modal */
+.ledger-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.ledger-card{padding:14px 15px;border-radius:15px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08)}
+.ledger-card h3{font-family:var(--serif);font-size:16px;margin:0 0 10px;color:#f8e8c4;font-weight:700}
+.ledger-row{padding:9px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.ledger-row:last-child{border-bottom:0;padding-bottom:2px}
+.ledger-row-top{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#cbd3e4;margin-bottom:5px}
+.ledger-row-top b{color:var(--gold);font-weight:600;white-space:nowrap}
+.ledger-row.mine .ledger-row-top b{color:#9ff0e2}
+.mine-tag{font-size:9px;color:#9ff0e2;border:1px solid rgba(127,227,212,.4);border-radius:99px;padding:1px 6px;margin-left:6px;white-space:nowrap}
+.ledger-stats{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+.lstat{flex:1;min-width:120px;padding:11px 12px;border-radius:13px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);text-align:center}
+.lstat b{display:block;font-family:var(--serif);font-size:22px;color:var(--gold);line-height:1.2}
+.lstat span{display:block;font-size:10.5px;color:#93a0ba;margin-top:3px}
+.history-list{display:flex;flex-direction:column;gap:7px;margin-top:8px}
+.history-item{display:flex;gap:9px;align-items:flex-start;font-size:12px;line-height:1.6;color:#cbd3e4}
+.history-dot{width:6px;height:6px;border-radius:50%;background:var(--gold);margin-top:7px;flex:none;box-shadow:0 0 8px rgba(246,211,139,.6)}
+.history-item small{display:block;color:#8592ac;font-size:10.5px}
+
+/* codex */
+.codex-section{margin-top:16px}
+.codex-section h3{font-family:var(--serif);font-size:17px;color:#f8e8c4;margin:0 0 8px;font-weight:700}
+.key-table{display:grid;grid-template-columns:repeat(2,1fr);gap:7px 14px}
+.key-row{display:flex;align-items:center;gap:9px;font-size:12px;line-height:1.55;color:#b9c4da}
+.key-row kbd{font-family:var(--sans);font-size:10px;font-weight:700;color:#1a1424;background:linear-gradient(145deg,#fbe3ae,#d7a85a);border-radius:5px;padding:2px 7px;white-space:nowrap;min-width:52px;text-align:center}
+.blueprint{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:8px}
+.bp-item{padding:11px 12px;border-radius:12px;background:rgba(255,255,255,.033);border:1px solid rgba(255,255,255,.07)}
+.bp-item b{display:block;font-size:12.5px;color:#f3e4c4;margin-bottom:3px}
+.bp-item span{display:block;font-size:11.5px;line-height:1.65;color:#9faec7}
+.quest-log{display:flex;flex-direction:column;gap:6px}
+.ql-row{display:flex;justify-content:space-between;gap:10px;font-size:12px;line-height:1.6;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.03);color:#cbd3e4}
+.ql-row span:last-child{color:var(--gold);white-space:nowrap}
+.ql-row.done{opacity:.58}.ql-row.done span:last-child{color:#9ff0e2}
+
+/* ending */
+#ending{z-index:60;align-items:flex-start;padding:0;background:radial-gradient(ellipse at 50% 20%,rgba(36,30,54,.96),rgba(3,6,15,.985) 62%);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);overflow:auto}
+#ending::before{content:'';position:fixed;left:50%;top:-30vh;width:90vw;height:90vw;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle,rgba(246,211,139,.16),transparent 58%);pointer-events:none}
+.ending-inner{position:relative;z-index:1;width:min(900px,100%);margin:0 auto;padding:52px 24px 46px;text-align:center;animation:riseIn .7s ease both}
+.ending-title{font-family:var(--serif);font-size:clamp(52px,8vw,96px);font-weight:900;line-height:1.1;letter-spacing:.12em;margin:12px 0 6px;background:linear-gradient(180deg,#fffaf0 0%,var(--accent,#f6d38b) 62%,#9b7448 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 10px 42px rgba(246,211,139,.2))}
+.ending-sub{font-size:12px;letter-spacing:.3em;color:var(--accent,#f6d38b);margin-bottom:24px}
+.ending-story{max-width:700px;margin:0 auto 26px;font-size:14.5px;line-height:2;color:#dfe2ec;text-align:center}
+.ending-story p{margin:0 0 10px}
+.ending-grid{display:grid;grid-template-columns:1fr 1.15fr;gap:12px;text-align:left;margin-bottom:14px}
+.ending-panel{padding:16px 17px;border-radius:17px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.085)}
+.ending-panel h4{font-family:var(--serif);font-size:15px;margin:0 0 10px;color:#f8e8c4;font-weight:700}
+.estats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.estat{padding:10px 11px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.06)}
+.estat b{display:block;font-family:var(--serif);font-size:22px;color:var(--gold);line-height:1.2}
+.estat span{display:block;font-size:10.5px;color:#93a0ba;margin-top:2px}
+.ending-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:20px}
+.ending-actions .btn-primary{padding:12px 24px}
+
+@media (max-width:1240px){
+  #feedPanel{width:270px}
+  #playerCard{width:292px}
+  #questCard{width:292px}
+}
+@media (max-width:1080px){
+  #feedPanel{display:none}
+  #dock{bottom:22px}
+  .dock-btn{width:56px}
+}
+@media (max-width:900px){
+  #memWidget{display:none}
+  #miniWrap{width:184px;top:62px;right:14px}
+  #minimap{width:180px;height:122px}
+  .brand{left:14px;top:12px}.brand h1{font-size:19px}.sigil{width:36px;height:36px;font-size:16px}
+  .region-line{left:60px;top:51px}
+  #questCard{left:14px;top:84px;width:264px;padding:13px 14px}
+  .q-title{font-size:18px}
+  #resBar{right:14px;top:12px;gap:5px}
+  .res{padding:6px 9px;font-size:12px}
+  #playerCard{left:14px;bottom:14px;width:270px}
+  #splash{padding:0 7vw;background:linear-gradient(180deg,rgba(4,8,18,.88) 0%,rgba(4,8,18,.8) 55%,rgba(4,8,18,.94) 100%)}
+  #creator .sheet{grid-template-columns:1fr;width:min(560px,100%)}
+  .creator-left{min-height:0;padding:8px}
+  #avatarPreview{width:260px;height:310px}
+  .creator-left::before{inset:12px}
+  .lore-pillars{grid-template-columns:1fr}
+  .ledger-grid,.ending-grid{grid-template-columns:1fr}
+}
+@media (hover:none),(max-width:820px){
+  #joystick{display:block}
+  #touchActions{display:flex}
+  #feedPanel,#playerCard{display:none}
+  #dock{bottom:142px;background:rgba(8,13,27,.86);max-width:calc(100vw - 20px);gap:2px;padding:6px}
+  .dock-btn{width:54px;font-size:10px}
+  .dock-ico{width:32px;height:32px;font-size:13px}
+  #dock .dock-btn:nth-child(1),#dock .dock-btn:nth-child(2){display:none}
+  #interactHint{bottom:208px}
+  body.mode-npc #dock,body.mode-npc #joystick,body.mode-npc #touchActions{display:none!important}
+  .pillars{grid-template-columns:1fr;max-width:420px}
+  .pillar{display:flex;align-items:baseline;gap:9px}
+  .pillar b{margin:0;white-space:nowrap}
+  .splash-foot{max-width:420px}
+}
+@media (max-width:640px){
+  .overlay{padding:0;align-items:flex-end}
+  .sheet{width:100%;max-height:92vh;border-radius:22px 22px 0 0;padding:22px 18px 24px}
+  #creator{align-items:flex-start;padding:10px}
+  #creator .sheet{border-radius:22px;margin:6px 0;max-height:calc(100vh - 20px)}
+  .creator-right h2{font-size:23px}
+  #dlgOverlay{padding:0}
+  .dlg-card{border-radius:22px 22px 0 0;max-height:84vh;padding:17px 16px 18px}
+  .dlg-badge{display:none}
+  .dlg-text{font-size:13.5px;max-height:27vh}
+  .choice-btn{font-size:13px;padding:10px 11px}
+  .rb-name{font-size:32px}
+  #splash{padding:0 22px;align-items:center}
+  .splash h1{font-size:64px}
+  .splash .tagline{margin-top:18px}
+  .splash .desc{font-size:13px;line-height:1.8}
+  .splash-eyebrow{font-size:9.5px;letter-spacing:.16em}
+  .splash-foot{font-size:9.5px}
+  #resBar .res small{display:none}
+  #resBar .res{padding:6px 9px;font-size:12px}
+  #questCard{width:242px;top:80px;left:12px}
+  #miniWrap{width:148px;top:56px;right:12px}
+  #minimap{width:144px;height:98px}
+  #sideTracker .tracker-row{font-size:10.5px}
+  .role-grid{grid-template-columns:repeat(2,1fr)}
+  .beta-note{display:none}
+  .key-table,.blueprint,.ai-config-grid{grid-template-columns:1fr}
+  .ending-inner{padding:34px 16px 34px}
+  #npcHud{bottom:10px;width:calc(100vw - 20px);padding:13px 13px;border-radius:18px}
+  #npcBanner{top:auto;bottom:calc(100% - 100vh + 12px);display:none!important}
+  body.mode-npc #npcBanner{display:none!important}
+  .npc-stats{max-width:120px}
+}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="vignette"></div>
+
+<!-- ===== 常驻 HUD ===== -->
+<div class="hud brand">
+  <div class="sigil">✦</div>
+  <div><h1>众生纪</h1><small>ECHOES OF YOU</small></div>
+</div>
+<div class="hud region-line"><span class="rdot"></span><span id="regionLabel">栖星镇</span><span>·</span><span id="clockLabel">薄暮 19:42</span></div>
+<div id="questCard" class="hud panel">
+  <div class="q-top"><span id="qChapter">序章</span><span class="q-step" id="qStep">01 / 06</span></div>
+  <div class="q-title" id="qTitle">抵达众生界</div>
+  <div class="q-text" id="qText">去栖星镇广场，找守灯人「闻灯」</div>
+  <div class="q-dist" id="qDist"></div>
+  <div id="sideTracker"></div>
+  <div id="aiTracker"></div>
+</div>
+<div id="resBar" class="hud">
+  <div class="res"><i>✦</i><span id="starVal">80</span><small>星屑</small></div>
+  <div class="res wish"><i>◈</i><span id="wishVal">0</span><small>愿力</small></div>
+  <div class="res mark"><i>❖</i><span id="markVal">0</span><small>世界印记</small></div>
+</div>
+<div id="miniWrap" class="hud panel"><canvas id="minimap" width="480" height="326"></canvas></div>
+<div id="memWidget" class="hud panel" title="查看世界记忆"></div>
+<div id="feedPanel" class="hud panel">
+  <div class="feed-head"><span>世界回响 · LIVE</span><span>WORLD FEED</span></div>
+  <div id="feedList"></div>
+</div>
+<div id="playerCard" class="hud panel">
+  <div class="pc-top">
+    <div class="avatar"><canvas id="avatarMini" width="160" height="160"></canvas></div>
+    <div class="pc-main">
+      <div class="pc-name"><span id="pcName">星野</span><span id="pcOrigin" class="pc-origin">守灯人</span></div>
+      <div class="hpbar"><div id="hpFill" class="hpfill"></div></div>
+      <div class="hp-text"><span id="hpText">100 / 100</span><span>生命</span></div>
+      <div class="align-chips" id="alignChips"></div>
+    </div>
+  </div>
+  <div class="card-actions">
+    <button id="btnNpcQuick" class="btn-mini">✦ 驻界 · 成为 NPC</button>
+    <button id="btnAiQuick" class="btn-mini">✧ AI 奇遇</button>
+  </div>
+</div>
+<div id="dock" class="hud">
+  <button class="dock-btn" id="btnAttack"><span class="dock-ico">✦</span><span>星辉</span><em>空格</em></button>
+  <button class="dock-btn" id="btnInteract"><span class="dock-ico">◉</span><span>互动</span><em>E</em></button>
+  <button class="dock-btn" id="btnNpc"><span class="dock-ico">◈</span><span>驻界</span><em>R</em></button>
+  <button class="dock-btn" id="btnAi"><span class="dock-ico">✧</span><span>奇遇</span><em>Q</em></button>
+  <button class="dock-btn" id="btnCodex"><span class="dock-ico">☰</span><span>手记</span><em>M</em></button>
+</div>
+<div id="interactHint" class="hud"><kbd>E</kbd><span id="interactText">交谈</span></div>
+
+<!-- ===== 驻界 HUD ===== -->
+<div id="npcBanner"><span class="live-dot"></span><span>驻界中 · 你是众生界的 NPC · 接待旅者获得愿力</span></div>
+<div id="npcHud" class="hud panel">
+  <div class="npc-hud-top">
+    <div>
+      <div class="npc-hud-title"><span class="live-dot"></span>驻界中 · <span id="npcRoleName">灯匠</span></div>
+      <div class="npc-intro" id="npcIntroText"></div>
+    </div>
+    <div class="npc-stats"><span>已接待</span><b id="npcVisitors">0</b><span>位旅者</span><span>获得</span><b id="npcWish">0</b><span>愿力</span></div>
+  </div>
+  <div id="npcLogs" class="npc-logs"></div>
+  <div class="npc-actions">
+    <button id="npcAccelBtn" class="btn-mini">✦ 加速接待一位旅者</button>
+    <button id="npcCollectBtn" class="btn-primary small">收回代理，恢复行走</button>
+  </div>
+</div>
+
+<div id="regionBanner"><div class="rb-name" id="rbName">栖星镇</div><div class="rb-sub" id="rbSub">所有旅程的起点</div></div>
+<div id="toastWrap"></div>
+
+<!-- 触屏控制 -->
+<div id="joystick"><div id="joyKnob"></div></div>
+<div id="touchActions">
+  <button class="touch-btn" id="btnTouchInteract">互动</button>
+  <button class="touch-btn main" id="btnTouchAttack">星辉</button>
+</div>
+
+<!-- ===== 开场 ===== -->
+<div id="splash" class="overlay show">
+  <div class="splash-inner">
+    <div class="splash-eyebrow">✦ AI × 开放世界 × 社区叙事</div>
+    <h1>众生纪</h1>
+    <div class="latin">ECHOES OF YOU</div>
+    <div class="tagline">每个玩家，都是别人的奇遇。</div>
+    <p class="desc">在这里，没有固定的 NPC。你离线时，AI 代理替你驻守世界；你上线时，别的旅者正从你的故事里路过。你救下的每一个人、放下的每一盏灯、做出的每一个选择，都会改写任务、关系与结局。</p>
+    <div class="pillars">
+      <div class="pillar"><b>你即 NPC</b><span>留下一段自我介绍，代理替你接待路过的旅者</span></div>
+      <div class="pillar"><b>选择即世界</b><span>每个决定写入世界记忆，分叉出不同的任务与结局</span></div>
+      <div class="pillar"><b>AI 导演</b><span>读你的经历，为这条世界线即兴写一段奇遇</span></div>
+    </div>
+    <div class="splash-actions">
+      <button id="startBtn" class="btn-primary">开启旅程　→</button>
+      <button id="loreBtn" class="btn-ghost">先读世界观</button>
+    </div>
+    <div class="splash-foot">可玩原型 · 单机离线演示：其他「驻界者」、访客与社群共识为本地模拟；奇遇默认由内置叙事引擎生成，可自行接入 OpenAI 兼容大模型。</div>
+  </div>
+</div>
+
+<!-- ===== 世界观 ===== -->
+<div id="loreModal" class="overlay">
+  <div class="sheet wide">
+    <button class="x" data-close="loreModal">×</button>
+    <div class="eyebrow">世界设定 · THE WORLD</div>
+    <h2 class="sheet-title">众生界，是由所有人的选择拼成的</h2>
+    <p class="sheet-desc">千年前，引路星火熄灭，长夜从烬风崖漫上来。人们开始忘记彼此的名字，也忘记自己为什么出发。传说只要有人重新点亮星火，世界就能记住每一个人——包括那些已经离线的人。但星火不属于任何一个人，它属于每一位愿意驻界的旅者。</p>
+    <div class="lore-quote">「你路过的那个人，可能刚被另一个玩家留下；<br>你点亮的那盏灯，明天会成为陌生人任务里的坐标。」</div>
+    <div class="lore-pillars">
+      <div class="lore-card"><b>你即 NPC</b><span>现实里你会下线、会忙、会离开。于是你留下一具「代理」：它带着你的角色形象、语气和一段自我介绍，继续站在世界里，接待路过的旅者。你回来时，它把攒下的愿力与故事交还给你。</span></div>
+      <div class="lore-card"><b>选择即世界</b><span>主线没有唯一解。星火归谁、湖心的记忆怎么处理、你如何取得星砂——每个选择都会改变 NPC 的台词、场景的光、后续任务与最终结局，并汇入所有玩家共同书写的「世界记忆」。</span></div>
+      <div class="lore-card"><b>AI 导演</b><span>当世界线分叉，固定任务树会不够用。AI 导演读取你的名字、位置、阵营倾向和已发生的事件，即兴写出只属于你的奇遇；AI 代理则让每个离线玩家继续「活着」。</span></div>
+    </div>
+    <div class="info-box">这个原型把三件事做成了可玩循环：建角色 → 探索与抉择 → 驻界当 NPC 接待旅者 → 让 AI 导演生成奇遇 → 走向由你的选择决定的结局。真实联机版的设计蓝图放在游戏内「旅者手记」里。</div>
+    <div class="sheet-actions"><button id="loreStartBtn" class="btn-primary">开始创造角色　→</button><button class="btn-ghost" data-close="loreModal">再看看</button></div>
+  </div>
+</div>
+
+<!-- ===== 角色自拟 ===== -->
+<div id="creator" class="overlay">
+  <div class="sheet">
+    <button class="x" id="creatorClose" title="返回">×</button>
+    <div class="creator-left">
+      <canvas id="avatarPreview" width="320" height="380"></canvas>
+      <div class="preview-name" id="previewName">星野</div>
+      <div class="preview-sub" id="previewSub">守灯人 · 秩序</div>
+    </div>
+    <div class="creator-right">
+      <div class="eyebrow">角色自拟 · CREATE YOUR ECHO</div>
+      <h2>为自己写下第一笔</h2>
+      <p>没有职业限制，也没有标准答案。你选的身世只决定你最初相信什么——之后的每一步，都可以走到别处去。</p>
+      <label class="field-label" for="nameInput">旅者的名字</label>
+      <input id="nameInput" class="text-input" maxlength="10" placeholder="给自己起个名字" autocomplete="off">
+      <label class="field-label">出身 · 灵魂底色</label>
+      <div class="origin-grid" id="originGrid"></div>
+      <label class="field-label">发型</label>
+      <div class="hair-row" id="hairRow"></div>
+      <label class="field-label">星辉色（披风与灵光）</label>
+      <div class="color-row" id="colorRow"></div>
+      <button id="enterBtn" class="btn-primary creator-enter">踏入众生界　→</button>
+      <div class="creator-note">你的角色会以同样的形象出现在其他旅者眼前——包括你离线时留下的 AI 代理。</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 对话 ===== -->
+<div id="dlgOverlay" class="overlay">
+  <div class="dlg-card">
+    <button class="x" id="dlgClose">×</button>
+    <div class="dlg-head">
+      <canvas id="dlgPortrait" width="160" height="160"></canvas>
+      <div class="dlg-sigil" id="dlgSigil">✦</div>
+      <div><div class="dlg-name" id="dlgName"></div><div class="dlg-title" id="dlgTitle"></div></div>
+      <div class="dlg-badge" id="dlgBadge"></div>
+    </div>
+    <div class="dlg-text" id="dlgText"></div>
+    <div class="dlg-choices" id="dlgChoices"></div>
+  </div>
+</div>
+
+<!-- ===== 驻界 ===== -->
+<div id="npcModal" class="overlay">
+  <div class="sheet">
+    <button class="x" data-close="npcModal">×</button>
+    <div class="eyebrow">驻界 · PLAYER AS NPC</div>
+    <h2 class="sheet-title">成为别人的奇遇</h2>
+    <p class="sheet-desc" id="npcLocLine"></p>
+    <div class="role-grid" id="roleGrid"></div>
+    <label class="field-label" for="npcIntro">你的代理会这样介绍自己（其他旅者靠近时看到）</label>
+    <div class="intro-row"><textarea id="npcIntro" class="text-input" maxlength="64" rows="2"></textarea><button id="npcReroll" class="btn-mini">换一句</button></div>
+    <div class="info-box" id="npcInfo"></div>
+    <div class="sheet-actions"><button id="npcConfirm" class="btn-primary">留下代理，开始驻界</button><button class="btn-ghost" data-close="npcModal">再想想</button></div>
+  </div>
+</div>
+
+<!-- ===== AI 奇遇 ===== -->
+<div id="aiModal" class="overlay">
+  <div class="sheet">
+    <button class="x" data-close="aiModal">×</button>
+    <div class="eyebrow">AI 导演 · PERSONAL QUEST</div>
+    <h2 class="sheet-title">为你写一段奇遇</h2>
+    <p class="sheet-desc">AI 导演会读取你的名字、所在区域、已做的选择与当下的世界记忆，即兴写一段只属于这条世界线的小任务。</p>
+    <div class="engine-line"><span id="aiEngineBadge" class="badge">本地叙事引擎</span><span id="aiEngineText" class="tiny"></span></div>
+    <div id="aiBody"></div>
+    <div class="sheet-actions"><button id="aiGenBtn" class="btn-primary">✦ 让 AI 导演写一段奇遇</button></div>
+    <details class="ai-config" id="aiConfigBox">
+      <summary>⚙ 接入你自己的大模型（可选，OpenAI 兼容接口）</summary>
+      <label class="field-label" for="aiBase">Base URL</label>
+      <input id="aiBase" class="text-input" placeholder="https://api.openai.com/v1" autocomplete="off">
+      <div class="ai-config-grid">
+        <div><label class="field-label" for="aiModel">模型名</label><input id="aiModel" class="text-input" placeholder="gpt-4o-mini / deepseek-chat" autocomplete="off"></div>
+        <div><label class="field-label" for="aiKey">API Key</label><input id="aiKey" class="text-input" type="password" placeholder="sk-..." autocomplete="off"></div>
+      </div>
+      <div class="ai-config-actions"><button id="aiSaveCfg" class="btn-mini">保存接入</button><button id="aiClearCfg" class="btn-mini">清除 Key</button></div>
+      <p class="tiny" style="margin-top:9px">Key 只保存在当前浏览器本地，生成时由浏览器直接发送给你填写的模型服务，不经过本游戏服务器。未配置或调用失败时，自动回退到内置「本地叙事引擎」，不影响游玩。</p>
+    </details>
+  </div>
+</div>
+
+<!-- ===== 世界记忆 ===== -->
+<div id="memoryModal" class="overlay">
+  <div class="sheet wide">
+    <button class="x" data-close="memoryModal">×</button>
+    <div class="eyebrow">世界记忆 · WORLD LEDGER</div>
+    <h2 class="sheet-title">所有人的选择，拼成这个世界</h2>
+    <p class="sheet-desc">在真实联机版里，每条重大选择都会写进「世界记忆」：多数派决定公共世界的样子，少数派则保留在分叉世界线里，等待被其他旅者路过。在这个原型中，其他旅者的选择由本地模拟。</p>
+    <div id="memoryBody"></div>
+  </div>
+</div>
+
+<!-- ===== 旅者手记 ===== -->
+<div id="codexModal" class="overlay">
+  <div class="sheet wide">
+    <button class="x" data-close="codexModal">×</button>
+    <div class="eyebrow">旅者手记 · TRAVELER'S CODEX</div>
+    <h2 class="sheet-title">怎么玩，以及它为什么不一样</h2>
+    <div id="codexBody"></div>
+  </div>
+</div>
+
+<!-- ===== 结局 ===== -->
+<div id="ending" class="overlay">
+  <div class="ending-inner">
+    <div class="eyebrow" id="endingKicker">结局达成 · ENDING</div>
+    <div class="ending-title" id="endingTitle"></div>
+    <div class="ending-sub" id="endingSub"></div>
+    <div class="ending-story" id="endingStory"></div>
+    <div class="ending-grid" id="endingGrid"></div>
+    <div class="ending-choices" id="endingChoices"></div>
+    <div class="ending-actions">
+      <button id="endingCopy" class="btn-ghost">复制我的世界线</button>
+      <button id="endingRestart" class="btn-ghost">带着记忆重启</button>
+      <button id="endingClose" class="btn-primary">回到众生界</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+/* ============================================================
+   众生纪 · Echoes of You  —— 单文件可玩原型
+   核心：玩家即 NPC（驻界代理） / 选择即世界（世界记忆） / AI 导演奇遇
+   ============================================================ */
+
+// ---------- 基础工具 ----------
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const rnd = (a = 1, b) => (b === undefined ? Math.random() * a : a + Math.random() * (b - a));
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const TAU = Math.PI * 2;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const fmt = n => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function mulberry32(seed){ let a = seed >>> 0; return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function hexToRgb(hex){ const h = String(hex).replace('#',''); const v = h.length === 3 ? h.split('').map(c => c + c).join('') : h; return {r: parseInt(v.slice(0,2),16)||0, g: parseInt(v.slice(2,4),16)||0, b: parseInt(v.slice(4,6),16)||0}; }
+function rgba(hex, a){ const c = hexToRgb(hex); return 'rgba(' + c.r + ',' + c.g + ',' + c.b + ',' + a + ')'; }
+function mixHex(a, b, t){ const A = hexToRgb(a), B = hexToRgb(b); const h = v => Math.round(v).toString(16).padStart(2,'0'); return '#' + h(lerp(A.r,B.r,t)) + h(lerp(A.g,B.g,t)) + h(lerp(A.b,B.b,t)); }
+function rr(c, x, y, w, h, r){ r = Math.min(r, w/2, h/2); c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
+function wang(seed){ // 简单可复现噪声
+  let x = Math.sin(seed * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x);
+}
+
+// ---------- 世界与数据常量 ----------
+const W = 2800, H = 1900;
+const SAVE_AI_KEY = 'echoes_of_you_ai_cfg_v1';
+
+const ORIGINS = {
+  guardian:  {name:'守灯人', sub:'秩序', align:'order',   color:'#f6d38b', desc:'灯要有人看守，承诺要有回声。'},
+  scavenger: {name:'拾荒客', sub:'自由', align:'freedom', color:'#ff9a66', desc:'路是走出来的，不是被安排的。'},
+  dreamer:   {name:'云游客', sub:'共情', align:'empathy', color:'#7fe3d4', desc:'每个路过的人，都值得被听见。'},
+  merchant:  {name:'星商',   sub:'繁荣', align:'trade',   color:'#b79cff', desc:'让价值流动起来，灯火才能走远。'}
+};
+const ALIGN_LABEL = {order:'秩序', freedom:'自由', empathy:'共情', trade:'繁荣'};
+const HAIR_NAMES = ['利落短发','流云长发','星丸子','行者兜帽'];
+const PALETTE = [
+  {name:'星辉金', hex:'#f6d38b'}, {name:'碧潮青', hex:'#6fe3cf'}, {name:'绯烬红', hex:'#ff8a70'},
+  {name:'雾霭紫', hex:'#b79cff'}, {name:'苍蓝', hex:'#7fb6ff'}, {name:'月白', hex:'#e8ecf5'}
+];
+const LAMP_INFO = {
+  order:   {label:'守灯人', color:'#f6d38b', comment:'灯有了看守，夜路稳了，人心也定了些。'},
+  freedom: {label:'拾荒团', color:'#ff9a66', comment:'火种不再上锁，每个旅者都能带一簇走。'},
+  trade:   {label:'云游商队', color:'#b79cff', comment:'灯火按贡献流转，添过灯油的人都会被记住。'}
+};
+const MEM_INFO = {
+  open:  {label:'公开湖心的记忆', short:'公开', color:'#7fe3d4'},
+  seal:  {label:'封存湖心的记忆', short:'封存', color:'#f6d38b'},
+  carry: {label:'带走湖心的记忆', short:'带走', color:'#ff8a70'}
+};
+const COMM_LABELS = {
+  lamp:{order:'守灯人看守', freedom:'火种公有', trade:'商队流转'},
+  memory:{open:'公开记忆', seal:'封存记忆', carry:'带走记忆'}
+};
+const COMM_COLORS = {
+  lamp:{order:'#f6d38b', freedom:'#ff9a66', trade:'#b79cff'},
+  memory:{open:'#7fe3d4', seal:'#f6d38b', carry:'#ff8a70'}
+};
+const REGIONS = [
+  {id:'ruins',  name:'云上墟', sub:'被云托起的旧神遗址', x:1450, y:330,  r:310, color:'#b79cff'},
+  {id:'forest', name:'雾语林', sub:'会记住承诺的森林',   x:640,  y:620,  r:470, color:'#7fe3d4'},
+  {id:'town',   name:'栖星镇', sub:'所有旅程的起点',     x:1450, y:1010, r:340, color:'#f6d38b'},
+  {id:'ember',  name:'烬风崖', sub:'风里带着火星的赤色高地', x:2210, y:590, r:400, color:'#ff9a66'},
+  {id:'lake',   name:'镜湖',   sub:'沉睡着所有未说出口的选择', x:720, y:1470, r:420, color:'#7fb6ff'},
+  {id:'plains', name:'青禾原', sub:'风把麦浪吹成金色',   x:2080, y:1430, r:390, color:'#f0cf7a'}
+];
+const LAKE = {x:680, y:1480, rx:302, ry:192};
+
+const NPCS = {
+  wendeng:{id:'wendeng', name:'闻灯', title:'栖星镇 · 守灯人', x:1368, y:942, spec:{color:'#c99857', hair:2, accent:'#f6d38b', prop:'staff'}},
+  nanfeng:{id:'nanfeng', name:'南风', playerName:'南风', role:'说书人', proxy:true, title:'驻界者 · 说书人', x:1548, y:1092, spec:{color:'#6f7fd0', hair:1, accent:'#b79cff', prop:'book'}},
+  ahe:{id:'ahe', name:'阿禾', title:'栖星镇 · 杂货铺掌柜', x:1792, y:1088, spec:{color:'#7fae79', hair:0, accent:'#f0cf7a', prop:'bag'}},
+  qingwu:{id:'qingwu', name:'青芜', title:'雾语林 · 林灵', x:646, y:614, spec:{color:'#377f79', hair:1, accent:'#7fe3d4', prop:'leaf'}},
+  alan:{id:'alan', name:'阿岚', playerName:'阿岚', role:'守夜人', proxy:true, title:'驻界者 · 守夜人', x:806, y:772, spec:{color:'#c25d66', hair:0, accent:'#ff9a8f', prop:'lantern'}},
+  xiaoman:{id:'xiaoman', name:'小满', playerName:'小满', role:'渡者', proxy:true, title:'驻界者 · 渡者', x:1034, y:1396, spec:{color:'#4a80c2', hair:2, accent:'#8fc7ff', prop:'oar'}},
+  laok:{id:'laok', name:'老K', playerName:'老K', role:'拾荒客', proxy:true, title:'驻界者 · 拾荒客', x:2188, y:568, spec:{color:'#b5613b', hair:0, accent:'#ffb066', prop:'tool'}},
+  momo:{id:'momo', name:'Momo', playerName:'Momo', role:'灯匠', proxy:true, title:'驻界者 · 灯匠', x:2040, y:1432, spec:{color:'#c9983f', hair:2, accent:'#ffe08a', prop:'lantern'}}
+};
+const NPC_IDS = Object.keys(NPCS);
+
+const MAIN = [
+  {chapter:'序章', title:'抵达众生界', text:'去栖星镇广场，找守灯人「闻灯」'},
+  {chapter:'第一章', title:'熄灭的引路灯', text:'前往雾语林，向林灵「青芜」求一捧星砂'},
+  {chapter:'第二章', title:'星火归谁', text:'带着星砂回到栖星镇，重燃引路灯'},
+  {chapter:'第三章', title:'湖心的回声', text:'去镜湖找驻界者「小满」，取得记忆之舵'},
+  {chapter:'终章', title:'星陨台上的问题', text:'登上云上墟的星陨台，回答世界的问题'},
+  {chapter:'尾声', title:'你的选择已被世界记住', text:'世界没有结束——继续探索，或回望你的结局'}
+];
+
+const SIDE_DEFS = {
+  alan_watch:  {title:'守夜灯', giver:'alan', target:'qingwu', desc:'把阿岚的守夜灯送给雾语林的青芜', reward:{star:40, wish:12}, align:{empathy:1}},
+  k_crystal:   {title:'会唱歌的石头', giver:'laok', target:'laok', desc:'带 3 块烬晶给烬风崖的老K', reward:{star:60, wish:15}, align:{freedom:1}},
+  momo_flower: {title:'不灭灯的第一缕光', giver:'momo', target:'momo', desc:'带 3 朵夜光花给青禾原的 Momo', reward:{star:50, wish:12}, align:{empathy:1}},
+  nanfeng_poem:{title:'被风藏起的诗', giver:'nanfeng', target:'nanfeng', desc:'在雾语林西边的老树下找到那页诗，带回给南风', reward:{star:45, wish:10}, align:{empathy:1}}
+};
+
+const FLOWER_SPOTS = [[1960,1320],[1990,1510],[2170,1410],[2230,1500],[1900,1460],[2170,1540]];
+const CRYSTAL_SPOTS = [[2090,480],[2160,690],[2260,650],[2320,520],[2040,640],[2290,760]];
+const STAR_SPOTS = [[1320,1180],[1580,1180],[1550,950],[1120,1110],[980,940],[900,780],[700,760],[560,600],[480,700],[430,880],[1190,1260],[1110,1310],[1010,1560],[1200,1560],[1320,650],[1550,560],[1450,420],[1620,380],[1860,760],[1980,900],[2320,680],[2060,1540],[2260,1600],[1900,1380],[930,1180],[1730,1240]];
+const POEM_SPOT = {x:468, y:866};
+const ALTAR = {x:1450, y:330};
+const BEACON = {x:1450, y:905};
+
+const ROLE_DEFS = {
+  lampmaker: {name:'灯匠', glyph:'灯', desc:'替旅人补灯芯、添灯油，让路一直亮着。',
+    intros:['灯还亮着，路就没丢。坐一会儿，我替你添灯。','你的灯是不是暗了？拿来，我看看灯芯。','夜里赶路的人，都该有一盏自己的灯。'],
+    actions:['你替一位刚失去名字的旅人补好了灯芯，灯罩里重新亮起一小团暖光。','你给一位赶夜路的旅者添满了灯油，他临走前把一枚星屑压在了灯座下。','你听一位旅人讲了很久的心事，然后默默替他把灯拨亮了一点。']},
+  ferryman: {name:'渡者', glyph:'舟', desc:'撑船渡湖，也替不敢上岸的人接住记忆。',
+    intros:['上船吧。湖面今天很平，适合想一些事。','我渡人，也渡那些没说出口的话。','坐稳。到了对岸，就别回头了。'],
+    actions:['你摆渡了一位不敢面对记忆的旅者。船到岸时，他没有回头，但脚步轻了一些。','你把船停在湖心，陪一位旅者听完了潮声，然后把他稳稳送回了岸边。','你替一位旅者捞起了掉进湖里的那句话，他接过时，眼眶有点红。']},
+  watchman: {name:'守夜人', glyph:'夜', desc:'在雾最浓的地方提灯站着，让旅人知道前面有人。',
+    intros:['往前走，别怕。雾影追不上有灯的地方。','我守上半夜。下半夜，就交给你了。','林子里有声音？那是风。……大概吧。'],
+    actions:['你替一位迷路的旅者守了半刻钟夜，雾影在灯光外徘徊了一阵，退回了林子深处。','你帮一位旅者把被雾吹散的行李捡了回来，他道谢时，声音不再发抖。','你和一位路过的新人并肩站了一会儿，他走时说：原来这里真的有人。']},
+  storyteller: {name:'说书人', glyph:'书', desc:'把今天听见的选择，编成明天流传的故事。',
+    intros:['要听故事吗？今天的还没写完，你可以点一段。','我这儿不收星屑，只收你走过的一段路。','坐下吧，火还热着，故事也还热着。'],
+    actions:['你把今天看见的选择编成了故事，旅者听完，在留言簿上添了一笔。','一位旅者坐下来，讲了他为什么离开故乡。你把它记进了下一章。','你给三个互不相识的人讲了同一段故事，他们听完，互相看了一眼。']},
+  guide: {name:'引路人', glyph:'引', desc:'给站在岔路口的人指路，也告诉他们走错没关系。',
+    intros:['迷路了？告诉我你想去哪，或者不想去哪。','岔路不可怕，怕的是站在原地。','我只指方向，路还是你自己走。'],
+    actions:['你给一位旅者指了去镜湖的路，也顺便告诉他：走错也没关系。','你在地图上替一位旅者圈出了雾语林的入口，他连说了三次谢谢。','你陪一位犹豫不决的旅者把两条路都看了一遍，最后他自己选了第三条。']},
+  scavenger: {name:'拾荒客', glyph:'拾', desc:'在废墟里淘换零件，也淘换别人不要的故事。',
+    intros:['别看我摊子旧，每样东西都有一段来路。','你手里那玩意儿？我拿半首歌跟你换。','废墟里不只有破铜烂铁，还有没讲完的话。'],
+    actions:['你用一截旧灯线，换来旅者手里的一枚星屑，还有半首没写完的歌。','你帮一位旅者修好了断掉的罗盘，他非要把口袋里最后一块糖留给你。','你从废堆里翻出一枚旧徽章，擦干净后，送给了正好路过的旅人。']}
+};
+
+const VISITOR_NAMES = ['北岛','迟夏','小鹿','Nemo','阿吉','雾川','七安','木木','苏打','远山','可颂','一禾','白露','星期八','鲸落','南栀','不晚','青柠','小满月','扶摇','晚风','知更','阿眠','冬青'];
+
+const ENEMY_SPAWNS = [
+  [520,700],[780,520],[430,560],[860,650],
+  [2060,760],[2300,700],[2350,480],[2020,520],
+  [1890,1500],[2280,1360],
+  [1580,300],[1320,300]
+];
+
+// ---------- 路径与障碍 ----------
+const PATHS = [
+  [[1450,1100],[1300,1080],[1100,1012],[930,862],[790,722],[650,642]],
+  [[1450,1112],[1432,1232],[1250,1322],[1080,1384]],
+  [[1450,1000],[1450,850],[1440,660],[1450,500],[1450,470]],
+  [[1500,1120],[1720,1182],[1950,1272],[2070,1400]],
+  [[1550,1062],[1800,962],[1980,822],[2130,662]],
+  [[1080,1384],[1062,1180],[1000,980]]
+];
+const HOUSE_DEFS = [
+  {cx:1270, cy:880,  w:150, h:104, wall:'#d8c5a0', roof:'#7d4c3a'},
+  {cx:1640, cy:880,  w:150, h:104, wall:'#cdb790', roof:'#3f6270'},
+  {cx:1215, cy:1060, w:112, h:96,  wall:'#d3bc95', roof:'#6e4d72'},
+  {cx:1670, cy:1120, w:120, h:92,  wall:'#d8c5a0', roof:'#7d4c3a'}
+];
+const RUIN_PILLAR_ANGLES = [0, 45, 135, 180, 225, 270, 315].map(d => d * Math.PI / 180);
+const OBSTACLES = [
+  ...HOUSE_DEFS.map(h => ({type:'rect', x:h.cx - h.w/2, y:h.cy - h.h/2 - 46, w:h.w, h:h.h + 46})),
+  {type:'rect', x:1737, y:968, w:70, h:44},
+  {type:'circle', x:BEACON.x, y:BEACON.y, r:36},
+  {type:'rect', x:2088, y:1304, w:64, h:52},
+  {type:'circle', x:450, y:815, r:26},
+  {type:'circle', x:ALTAR.x, y:ALTAR.y, r:24},
+  ...RUIN_PILLAR_ANGLES.map(a => ({type:'circle', x:1450 + Math.cos(a)*152, y:330 + Math.sin(a)*152, r:13}))
+];
+const LANTERN_ANGLES = [-160,-125,-55,-20,20,55,125,160].map(d => d * Math.PI / 180);
+const LANTERN_POS = LANTERN_ANGLES.map(a => ({x:1450 + Math.cos(a)*190, y:1035 + Math.sin(a)*175}));
+const CLEAR_POINTS = [
+  ...Object.values(NPCS).map(n => ({x:n.x, y:n.y, r:58})),
+  {x:450, y:815, r:86}, {x:POEM_SPOT.x, y:POEM_SPOT.y, r:40}
+];
+
+function regionAt(x, y){
+  let best = REGIONS[2], bd = Infinity;
+  for(const r of REGIONS){ const d = Math.hypot(x - r.x, y - r.y) / r.r; if(d < bd){ bd = d; best = r; } }
+  return best;
+}
+function insideLake(x, y, pad = 0){ const dx = (x - LAKE.x) / (LAKE.rx + pad), dy = (y - LAKE.y) / (LAKE.ry + pad); return dx*dx + dy*dy < 1; }
+function isWalkable(x, y, r = 10){
+  if(x < 24 + r || x > W - 24 - r || y < 24 + r || y > H - 24 - r) return false;
+  if(insideLake(x, y, r)) return false;
+  for(const o of OBSTACLES){
+    if(o.type === 'rect'){ if(x > o.x - r && x < o.x + o.w + r && y > o.y - r && y < o.y + o.h + r) return false; }
+    else { if(Math.hypot(x - o.x, y - o.y) < o.r + r) return false; }
+  }
+  return true;
+}
+function pointOnPath(x, y, tol = 0){
+  for(const p of PATHS){ for(let i = 0; i < p.length - 1; i++){ const a = p[i], b = p[i+1]; const dx = b[0]-a[0], dy = b[1]-a[1]; const t = clamp(((x-a[0])*dx + (y-a[1])*dy) / (dx*dx + dy*dy || 1), 0, 1); if(Math.hypot(x - (a[0]+dx*t), y - (a[1]+dy*t)) < tol) return true; } }
+  return false;
+}
+function lenFromPoint(x, y, r){ return Math.round(Math.hypot(x - (S.player ? S.player.x : 1450), y - (S.player ? S.player.y : 1215)) / 10); }
+
+// ---------- 游戏状态 ----------
+function freshState(){
+  return {
+    started:false, mode:'player',
+    player:{name:'星野', origin:'guardian', hair:0, color:'#f6d38b', x:1450, y:1218, facing:Math.PI/2, hp:100, maxHp:100},
+    res:{star:80, wish:0, mark:0},
+    align:{order:0, freedom:0, empathy:0, trade:0},
+    flags:{lamp:null, memory:null, forest:null},
+    mainStage:0, inv:{stardust:0, crystal:0, flower:0},
+    side:{}, hasLamp:false, hasPoem:false,
+    community:{lamp:{order:47, freedom:33, trade:20}, memory:{open:44, seal:31, carry:25}, travelers:12847, proxies:326},
+    feed:[], history:[],
+    npcMode:{active:false, role:null, intro:'', x:0, y:0, visitors:0, wish:0, nextIn:1.6, logs:[], walkers:[]},
+    proxyStats:{sessions:0, visitors:0, wish:0},
+    aiQuest:null,
+    pickups:[], enemies:[], projectiles:[], particles:[], floaters:[],
+    region:'town', ending:null, dialogueOpen:false,
+    aiConfig:{baseUrl:'https://api.openai.com/v1', model:'gpt-4o-mini', key:''}
+  };
+}
+let S = freshState();
+let AMBIENT = [];
+let lastShot = 0, hurtT = 0, screenShake = 0, hudT = 0, mmT = 0, gameT = 0;
+let nearInteract = null;
+const D = {node:null};
+const keys = {};
+const mouse = {x:0, y:0, wx:0, wy:0, active:false, lastMove:-9999};
+const joy = {active:false, x:0, y:0, id:null};
+const view = {cam:{x:0, y:0}, vw:window.innerWidth, vh:window.innerHeight, dpr:1};
+let creatorDraft = {name:'星野', origin:'guardian', hair:0, color:'#f6d38b'};
+let lastCreatorDraft = null;
+let aiBusy = false;
+let pendingEnding = null;
+
+function playerSpec(){
+  const p = S.player, o = ORIGINS[p.origin] || ORIGINS.guardian;
+  return {color:p.color, hair:p.hair, accent:o.color, origin:p.origin, skin:'#f2cfb0'};
+}
+function initEntities(){
+  const pk = [];
+  FLOWER_SPOTS.forEach((p, i) => pk.push({id:'flower' + i, type:'flower', x:p[0], y:p[1], alive:true, bob:i * 1.3}));
+  CRYSTAL_SPOTS.forEach((p, i) => pk.push({id:'crystal' + i, type:'crystal', x:p[0], y:p[1], alive:true, bob:i * 1.1}));
+  STAR_SPOTS.forEach((p, i) => pk.push({id:'star' + i, type:'star', x:p[0], y:p[1], alive:true, bob:i * 0.9}));
+  pk.push({id:'poem', type:'poem', x:POEM_SPOT.x, y:POEM_SPOT.y, alive:true, bob:0.4});
+  S.pickups = pk;
+  S.enemies = ENEMY_SPAWNS.map((p, i) => ({id:'e' + i, x:p[0], y:p[1], hx:p[0], hy:p[1], hp:70, maxHp:70, r:18, alive:true, hitT:0, atkCd:rnd(0, 1), respawn:0, phase:rnd(TAU)}));
+}
+function initAmbient(){
+  AMBIENT = [];
+  for(let i = 0; i < 140; i++){ const a = {x:rnd(20, W-20), y:rnd(20, H-20), life:rnd(1, 8), max:8, size:rnd(1.2, 2.5), vx:rnd(-6, 6), vy:rnd(-8, 8), phase:rnd(TAU), type:'mote'}; assignAmbient(a); AMBIENT.push(a); }
+}
+
+// ---------- 预渲染世界 ----------
+const WC = document.createElement('canvas'); WC.width = W; WC.height = H;
+let LIGHTS = [];
+function drawTreeStatic(g, x, y, s, kind){
+  g.save(); g.translate(x, y);
+  g.fillStyle = 'rgba(0,0,0,.26)'; g.beginPath(); g.ellipse(8, 4, s*24, s*8, 0, 0, TAU); g.fill();
+  g.fillStyle = '#3b2b24'; g.beginPath(); g.moveTo(-s*4, 0); g.lineTo(-s*3, -s*25); g.lineTo(s*3, -s*25); g.lineTo(s*4, 0); g.closePath(); g.fill();
+  const cols = kind === 'glow' ? ['#0e4f4f','#1b7368','#3aa794'] : kind === 'forest' ? ['#103a35','#1b5448','#2c755e'] : ['#244a31','#39683d','#58854d'];
+  const blob = (bx, by, br, c) => {
+    const gr = g.createRadialGradient(bx - br*0.3, by - br*0.4, br*0.08, bx, by, br);
+    gr.addColorStop(0, cols[2]); gr.addColorStop(.52, cols[1]); gr.addColorStop(1, cols[0]);
+    g.fillStyle = gr; g.beginPath(); g.arc(bx, by, br, 0, TAU); g.fill();
+  };
+  blob(-s*13, -s*40, s*17, 1); blob(s*13, -s*42, s*18, 1); blob(0, -s*54, s*23, 2); blob(0, -s*34, s*17, 0);
+  if(kind === 'glow'){ g.fillStyle = 'rgba(160,255,236,.75)'; for(let i = 0; i < 7; i++){ const a = i*1.7 + 0.3; g.beginPath(); g.arc(Math.cos(a)*s*15, -s*44 + Math.sin(a)*s*12, s*1.5, 0, TAU); g.fill(); } }
+  g.restore();
+}
+function drawHouseStatic(g, h){
+  const cx = h.cx, by = h.cy + h.h/2, top = by - 56, w = h.w;
+  g.save();
+  g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(cx + 8, by + 6, w*0.56, 17, 0, 0, TAU); g.fill();
+  const wg = g.createLinearGradient(cx - w/2, top, cx + w/2, by); wg.addColorStop(0, mixHex(h.wall,'#ffffff',.14)); wg.addColorStop(1, mixHex(h.wall,'#2a1d1a',.25));
+  g.fillStyle = wg; g.fillRect(cx - w/2, top, w, 56);
+  g.strokeStyle = 'rgba(58,38,28,.38)'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx - w/2, top+28); g.lineTo(cx + w/2, top+28); g.stroke();
+  g.strokeStyle = 'rgba(58,38,28,.25)'; g.lineWidth = 2; for(const bx of [cx - w/2 + 8, cx + w/2 - 8]){ g.beginPath(); g.moveTo(bx, top); g.lineTo(bx, by); g.stroke(); }
+  // 门
+  g.fillStyle = '#3b2a26'; g.beginPath(); g.moveTo(cx - 15, by); g.lineTo(cx - 15, top + 27); g.quadraticCurveTo(cx, top + 15, cx + 15, top + 27); g.lineTo(cx + 15, by); g.closePath(); g.fill();
+  g.fillStyle = 'rgba(246,211,139,.32)'; g.beginPath(); g.arc(cx + 6, top + 39, 2.5, 0, TAU); g.fill();
+  // 窗
+  for(const wx of [cx - w/2 + 15, cx + w/2 - 39]){
+    g.save(); g.shadowColor = '#ffb35e'; g.shadowBlur = 16; g.fillStyle = '#ffd790'; g.fillRect(wx, top + 12, 24, 20); g.restore();
+    g.strokeStyle = 'rgba(70,42,28,.75)'; g.lineWidth = 2.5; g.strokeRect(wx, top + 12, 24, 20); g.beginPath(); g.moveTo(wx + 12, top + 12); g.lineTo(wx + 12, top + 32); g.moveTo(wx, top + 22); g.lineTo(wx + 24, top + 22); g.stroke();
+  }
+  // 屋顶
+  const rg = g.createLinearGradient(cx - w/2, top - 50, cx + w/2, top + 8); rg.addColorStop(0, mixHex(h.roof,'#ffffff',.18)); rg.addColorStop(1, mixHex(h.roof,'#000000',.28));
+  g.fillStyle = rg; g.beginPath(); g.moveTo(cx - w/2 - 13, top + 8); g.lineTo(cx - 4, top - 52); g.lineTo(cx + 4, top - 52); g.lineTo(cx + w/2 + 13, top + 8); g.closePath(); g.fill();
+  g.strokeStyle = 'rgba(30,18,16,.35)'; g.lineWidth = 2.5; g.stroke();
+  g.strokeStyle = 'rgba(255,235,200,.16)'; g.lineWidth = 2; for(let i = 1; i <= 3; i++){ const yy = top - 52 + i*14; const half = (w/2 + 12) * (i*14/60); g.beginPath(); g.moveTo(cx - half, yy); g.lineTo(cx + half, yy); g.stroke(); }
+  g.restore();
+}
+function buildWorld(){
+  const g = WC.getContext('2d'); const rng = mulberry32(20261223);
+  LIGHTS = [];
+  // 底色
+  let bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#0f2827'); bg.addColorStop(.46, '#173028'); bg.addColorStop(1, '#11211d'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  const wash = (x, y, r, color) => { const gr = g.createRadialGradient(x, y, r*0.08, x, y, r); gr.addColorStop(0, color); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
+  wash(640, 620, 560, 'rgba(7,44,48,.86)'); wash(2210, 590, 470, 'rgba(92,42,28,.86)'); wash(2080, 1430, 450, 'rgba(98,86,34,.62)');
+  wash(1450, 330, 360, 'rgba(43,39,88,.82)'); wash(1450, 1010, 380, 'rgba(90,78,44,.34)'); wash(720, 1470, 500, 'rgba(20,46,78,.62)'); wash(1450, 1250, 480, 'rgba(30,58,44,.3)');
+  // 地面肌理
+  for(let i = 0; i < 4200; i++){
+    const x = rng()*W, y = rng()*H; const c = rng() > .5 ? 'rgba(170,220,170,.05)' : 'rgba(0,0,0,.12)';
+    g.strokeStyle = c; g.lineWidth = 1 + rng()*1.5; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rng()-.5)*7, y - 3 - rng()*6); g.stroke();
+  }
+  // 青禾原麦浪
+  for(let i = 0; i < 520; i++){
+    const a = rng()*TAU, rr0 = Math.sqrt(rng())*420, x = 2080 + Math.cos(a)*rr0, y = 1450 + Math.sin(a)*rr0*.82;
+    if(Math.hypot(x - 2120, y - 1330) < 78 || (Math.abs(x - 2040) < 46 && Math.abs(y - 1432) < 46)) continue;
+    g.strokeStyle = 'rgba(236,206,126,' + (0.12 + rng()*0.2) + ')'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 3, y - 8, x + 6 + (rng()-.5)*6, y - 14 - rng()*7); g.stroke();
+  }
+  // 烬风崖裂纹与熔光
+  for(let i = 0; i < 34; i++){
+    const a = rng()*TAU, rr0 = Math.sqrt(rng())*390, sx = 2210 + Math.cos(a)*rr0, sy = 600 + Math.sin(a)*rr0*.85; let x = sx, y = sy; let ang = rng()*TAU;
+    g.beginPath(); g.moveTo(x, y);
+    for(let k = 0; k < 5; k++){ ang += (rng()-.5)*1.2; const len = 16 + rng()*28; x += Math.cos(ang)*len; y += Math.sin(ang)*len*.8; g.lineTo(x, y); }
+    g.strokeStyle = 'rgba(18,9,7,.55)'; g.lineWidth = 3.4; g.stroke();
+    g.beginPath(); g.moveTo(sx + 1, sy + 1); let x2 = sx + 1, y2 = sy + 1; ang = rng()*TAU; // 简化：再画一条细亮线
+    const gr = g.createLinearGradient(sx, sy, x, y); gr.addColorStop(0, 'rgba(255,170,84,.04)'); gr.addColorStop(1, 'rgba(255,150,70,.5)'); g.strokeStyle = gr; g.lineWidth = 1.4; g.beginPath(); g.moveTo(sx, sy); g.lineTo(lerp(sx, x, .5) + 6, lerp(sy, y, .5) - 4); g.lineTo(x, y); g.stroke();
+  }
+  for(const p of [[2030,760,70,40],[2310,710,46,26],[2260,410,60,32]]){
+    const gr = g.createRadialGradient(p[0], p[1], 4, p[0], p[1], p[2]); gr.addColorStop(0, 'rgba(255,190,100,.55)'); gr.addColorStop(.45, 'rgba(255,120,60,.25)'); gr.addColorStop(1, 'rgba(255,100,50,0)'); g.fillStyle = gr; g.beginPath(); g.ellipse(p[0], p[1], p[2], p[3], 0.2, 0, TAU); g.fill();
+  }
+  // 雾语林蕨叶与发光蘑菇
+  for(let i = 0; i < 320; i++){
+    const a = rng()*TAU, rr0 = Math.sqrt(rng())*440, x = 640 + Math.cos(a)*rr0, y = 620 + Math.sin(a)*rr0*.9;
+    if(!isWalkable(x, y, 0)) continue; g.strokeStyle = 'rgba(86,186,156,' + (0.08 + rng()*0.13) + ')'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x - 5, y - 8, x - 10 - rng()*5, y - 5); g.moveTo(x, y); g.quadraticCurveTo(x + 5, y - 8, x + 10 + rng()*5, y - 6); g.stroke();
+  }
+  const shrooms = [[720,660],[690,700],[612,676],[586,560],[700,520],[760,812],[842,700],[560,720],[520,620],[900,930],[458,780],[610,470],[732,572],[880,790]];
+  for(const p of shrooms){
+    const gr = g.createRadialGradient(p[0], p[1], 2, p[0], p[1], 46); gr.addColorStop(0, 'rgba(110,240,214,.32)'); gr.addColorStop(.5, 'rgba(110,240,214,.1)'); gr.addColorStop(1, 'rgba(110,240,214,0)'); g.fillStyle = gr; g.beginPath(); g.arc(p[0], p[1], 46, 0, TAU); g.fill();
+    g.fillStyle = '#d9f5e7'; g.fillRect(p[0] - 2, p[1] - 6, 4, 8); g.fillStyle = '#7fe3d4'; g.beginPath(); g.arc(p[0], p[1] - 9, 7, Math.PI, 0); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.arc(p[0] - 2, p[1] - 12, 1.4, 0, TAU); g.fill();
+  }
+  // 溪流
+  const drawSmooth = (pts) => { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for(let i = 1; i < pts.length - 1; i++){ const xc = (pts[i][0] + pts[i+1][0])/2, yc = (pts[i][1] + pts[i+1][1])/2; g.quadraticCurveTo(pts[i][0], pts[i][1], xc, yc); } const l = pts[pts.length-1]; g.lineTo(l[0], l[1]); };
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  drawSmooth([[760,800],[846,940],[902,1110],[882,1280],[796,1384]]); g.strokeStyle = 'rgba(12,30,44,.55)'; g.lineWidth = 24; g.stroke();
+  g.strokeStyle = '#2f6f8d'; g.lineWidth = 15; g.stroke();
+  g.strokeStyle = 'rgba(144,214,236,.42)'; g.lineWidth = 4; g.stroke();
+  // 镜湖
+  g.fillStyle = 'rgba(214,196,150,.4)'; g.beginPath(); g.ellipse(LAKE.x, LAKE.y, LAKE.rx + 34, LAKE.ry + 34, 0, 0, TAU); g.fill();
+  const lg = g.createRadialGradient(610, 1410, 30, LAKE.x, LAKE.y, 330); lg.addColorStop(0, '#2a6690'); lg.addColorStop(.48, '#143e64'); lg.addColorStop(1, '#081d3a');
+  g.fillStyle = lg; g.beginPath(); g.ellipse(LAKE.x, LAKE.y, LAKE.rx, LAKE.ry, 0, 0, TAU); g.fill();
+  g.strokeStyle = 'rgba(166,224,255,.28)'; g.lineWidth = 2.2; g.beginPath(); g.ellipse(LAKE.x, LAKE.y, LAKE.rx, LAKE.ry, 0, 0, TAU); g.stroke();
+  g.strokeStyle = 'rgba(166,224,255,.11)'; g.lineWidth = 1.6; for(const k of [0.82, 0.62, 0.42]){ g.beginPath(); g.ellipse(LAKE.x, LAKE.y, LAKE.rx*k, LAKE.ry*k, 0, 0, TAU); g.stroke(); }
+  for(let i = 0; i < 12; i++){ const x = 760 + rng()*180, y = 1380 + rng()*180; if(!insideLake(x, y, -20)) continue; g.strokeStyle = 'rgba(190,235,255,.22)'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(x - 10, y); g.quadraticCurveTo(x, y - 4, x + 10, y); g.stroke(); }
+  // 湖心岛与发光树
+  g.fillStyle = '#cdbd91'; g.beginPath(); g.ellipse(600, 1490, 64, 37, 0, 0, TAU); g.fill();
+  g.fillStyle = '#3f6e51'; g.beginPath(); g.ellipse(600, 1489, 51, 27, 0, 0, TAU); g.fill();
+  drawTreeStatic(g, 600, 1488, 1.15, 'glow');
+  LIGHTS.push({x:600, y:1435, r:190, color:'#7fe3d4', a:.32});
+  // 栈桥
+  g.save(); g.translate(920, 1415); g.rotate(0.115); g.fillStyle = '#6c4e35'; g.fillRect(-88, -13, 180, 26); g.strokeStyle = 'rgba(35,22,14,.5)'; g.lineWidth = 2; for(let i = -70; i <= 80; i += 22){ g.beginPath(); g.moveTo(i, -13); g.lineTo(i, 13); g.stroke(); } g.strokeStyle = 'rgba(255,226,176,.3)'; g.lineWidth = 2; g.strokeRect(-88, -13, 180, 26); for(const px of [-86, -30, 40, 88]){ g.fillStyle = '#3c2b20'; g.beginPath(); g.arc(px, 14, 4, 0, TAU); g.fill(); } g.restore();
+  // 道路
+  for(const p of PATHS){ drawSmooth(p); g.strokeStyle = 'rgba(5,10,15,.3)'; g.lineWidth = 30; g.stroke(); }
+  for(const p of PATHS){ drawSmooth(p); g.strokeStyle = 'rgba(214,190,137,.34)'; g.lineWidth = 20; g.stroke(); }
+  for(const p of PATHS){ drawSmooth(p); g.strokeStyle = 'rgba(255,236,196,.13)'; g.lineWidth = 7; g.stroke(); }
+  // 树
+  for(let i = 0; i < 620; i++){
+    let x, y, kind;
+    if(i < 330){ const a = rng()*TAU, rr0 = Math.sqrt(rng())*455; x = 640 + Math.cos(a)*rr0; y = 620 + Math.sin(a)*rr0*.92; kind = rng() > .16 ? 'forest' : 'glow'; }
+    else { x = 60 + rng()*(W - 120); y = 60 + rng()*(H - 120); kind = (regionAt(x,y).id === 'forest') ? 'forest' : 'warm'; }
+    if(Math.hypot(x - 1450, y - 1010) < 395) continue;
+    if(Math.hypot(x - 1450, y - 330) < 238) continue;
+    if(insideLake(x, y, 46)) continue;
+    if(Math.hypot(x - 2210, y - 600) < 280) continue;
+    if(pointOnPath(x, y, 44)) continue;
+    let bad = false; for(const c of CLEAR_POINTS){ if(Math.hypot(x - c.x, y - c.y) < c.r) { bad = true; break; } }
+    if(bad) continue;
+    drawTreeStatic(g, x, y, 0.82 + rng()*0.55, kind);
+  }
+  // 灵石与灌木
+  for(let i = 0; i < 150; i++){
+    const x = 50 + rng()*(W - 100), y = 50 + rng()*(H - 100); const rr0 = regionAt(x, y);
+    if(Math.hypot(x - 1450, y - 1010) < 340 || insideLake(x, y, 32) || pointOnPath(x, y, 26)) continue;
+    if(rr0.id === 'ruins' && Math.hypot(x - 1450, y - 330) < 210) continue;
+    if(rng() > .5){ g.fillStyle = 'rgba(10,22,20,.35)'; g.beginPath(); g.ellipse(x + 3, y + 3, 10 + rng()*8, 5 + rng()*3, 0, 0, TAU); g.fill(); g.fillStyle = rr0.id === 'ember' ? '#6b4a3c' : '#51625f'; g.beginPath(); g.ellipse(x, y, 8 + rng()*7, 5 + rng()*4, rng(), 0, TAU); g.fill(); }
+    else { g.fillStyle = 'rgba(116,174,120,.28)'; g.beginPath(); g.arc(x, y, 4 + rng()*4, 0, TAU); g.fill(); }
+  }
+  // 老树（被风藏起的诗）
+  g.fillStyle = 'rgba(120,240,215,.13)'; g.beginPath(); g.arc(450, 800, 120, 0, TAU); g.fill();
+  drawTreeStatic(g, 450, 815, 1.65, 'glow');
+  g.strokeStyle = 'rgba(127,227,212,.35)'; g.lineWidth = 2; g.beginPath(); g.ellipse(450, 822, 64, 22, 0, 0, TAU); g.stroke();
+  LIGHTS.push({x:450, y:790, r:150, color:'#7fe3d4', a:.26});
+  // 栖星镇广场
+  g.fillStyle = 'rgba(78,74,88,.66)'; g.beginPath(); g.arc(1450, 1028, 162, 0, TAU); g.fill();
+  g.strokeStyle = 'rgba(246,219,166,.34)'; g.lineWidth = 3; g.beginPath(); g.arc(1450, 1028, 160, 0, TAU); g.stroke();
+  g.strokeStyle = 'rgba(246,219,166,.2)'; g.lineWidth = 2; g.beginPath(); g.arc(1450, 1028, 132, 0, TAU); g.stroke();
+  g.strokeStyle = 'rgba(246,219,166,.15)'; g.lineWidth = 1.5; for(let i = 0; i < 8; i++){ const a = i*Math.PI/4 + Math.PI/8; g.beginPath(); g.moveTo(1450 + Math.cos(a)*46, 1028 + Math.sin(a)*46); g.lineTo(1450 + Math.cos(a)*132, 1028 + Math.sin(a)*132); g.stroke(); }
+  g.fillStyle = 'rgba(244,220,170,.12)'; g.beginPath(); g.arc(1450, 1028, 46, 0, TAU); g.fill(); g.strokeStyle = 'rgba(246,219,166,.35)'; g.lineWidth = 2; g.beginPath(); g.arc(1450, 1028, 46, 0, TAU); g.stroke();
+  // 农田纹理
+  for(const f of [{x:1040,y:800,w:150,h:90},{x:1830,y:760,w:130,h:80}]){
+    g.strokeStyle = 'rgba(230,206,136,.17)'; g.lineWidth = 2; for(let i = 0; i < 6; i++){ g.beginPath(); g.moveTo(f.x, f.y + i*14); g.lineTo(f.x + f.w, f.y + i*14 - 8); g.stroke(); }
+  }
+  // 房屋
+  for(const h of HOUSE_DEFS) drawHouseStatic(g, h);
+  // 杂货摊
+  g.save(); g.translate(1772, 1008); g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(4, 30, 42, 12, 0, 0, TAU); g.fill();
+  g.fillStyle = '#5f4432'; g.fillRect(-35, 2, 70, 26); g.fillStyle = '#856349'; g.fillRect(-38, -5, 76, 9);
+  for(let i = 0; i < 8; i++){ g.fillStyle = i % 2 ? '#f0d49a' : '#c85f4f'; g.beginPath(); g.moveTo(-40 + i*10, -36); g.lineTo(-30 + i*10, -36); g.lineTo(-27 + i*10, -14); g.lineTo(-37 + i*10, -14); g.closePath(); g.fill(); }
+  g.fillStyle = '#4a3526'; g.fillRect(-36, -38, 4, 24); g.fillRect(32, -38, 4, 24);
+  for(const j of [[-22,-10,'#7fe3d4'],[-4,-9,'#f6d38b'],[16,-10,'#ff9a7a']]){ g.fillStyle = j[2]; g.beginPath(); g.arc(j[0], j[1], 5, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(j[0]-1.5, j[1]-2, 1.5, 0, TAU); g.fill(); }
+  g.restore();
+  // 引路灯底座（塔身静态，火焰动态）
+  g.save(); g.translate(BEACON.x, BEACON.y + 8);
+  g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(5, 7, 64, 22, 0, 0, TAU); g.fill();
+  for(let i = 0; i < 3; i++){ g.fillStyle = ['#5c5865','#6b6674','#7a7482'][i]; g.beginPath(); g.arc(0, 0, 58 - i*9, 0, TAU); g.fill(); }
+  g.strokeStyle = 'rgba(246,211,139,.34)'; g.lineWidth = 2; for(let i = 0; i < 3; i++){ g.beginPath(); g.arc(0, 0, 56 - i*9, 0, TAU); g.stroke(); }
+  g.fillStyle = '#8c8592'; g.beginPath(); g.moveTo(-22, 0); g.lineTo(-14, -66); g.lineTo(14, -66); g.lineTo(22, 0); g.closePath(); g.fill();
+  g.fillStyle = 'rgba(30,26,40,.3)'; g.fillRect(-4, -64, 8, 60);
+  g.fillStyle = '#a59d9b'; g.fillRect(-20, -72, 40, 9); g.fillStyle = '#5c5865'; g.beginPath(); g.ellipse(0, -76, 22, 8, 0, 0, TAU); g.fill();
+  g.restore();
+  LIGHTS.push({x:BEACON.x, y:BEACON.y - 62, r:300, color:'#c99a63', a:.3, kind:'beacon'});
+  // 广场灯柱
+  for(const p of LANTERN_POS){
+    g.strokeStyle = '#3c3340'; g.lineWidth = 4; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x, p.y - 42); g.stroke();
+    g.fillStyle = '#ffd58c'; g.beginPath(); g.arc(p.x, p.y - 46, 6, 0, TAU); g.fill(); g.strokeStyle = 'rgba(60,42,34,.7)'; g.lineWidth = 2; g.stroke();
+    LIGHTS.push({x:p.x, y:p.y - 44, r:118, color:'#ffb65e', a:.3});
+  }
+  // 风车塔身
+  g.save(); g.translate(2120, 1330);
+  g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(8, 34, 44, 13, 0, 0, TAU); g.fill();
+  g.fillStyle = '#cbb894'; g.beginPath(); g.moveTo(-30, 34); g.lineTo(-19, -38); g.lineTo(19, -38); g.lineTo(30, 34); g.closePath(); g.fill();
+  g.fillStyle = 'rgba(58,38,28,.35)'; g.beginPath(); g.moveTo(-8, 34); g.lineTo(-5, -38); g.lineTo(5, -38); g.lineTo(8, 34); g.closePath(); g.fill();
+  g.fillStyle = '#7d4c3a'; g.beginPath(); g.moveTo(-25, -38); g.lineTo(0, -66); g.lineTo(25, -38); g.closePath(); g.fill();
+  g.fillStyle = '#40302a'; g.beginPath(); g.moveTo(-8, 34); g.lineTo(-8, 14); g.quadraticCurveTo(0, 6, 8, 14); g.lineTo(8, 34); g.closePath(); g.fill();
+  g.fillStyle = '#f3da9d'; g.fillRect(-12, -18, 10, 10); g.fillRect(4, -18, 10, 10);
+  g.restore();
+  LIGHTS.push({x:2070, y:1440, r:150, color:'#ffd27a', a:.24});
+  // 云上墟星陨台
+  g.save(); g.translate(ALTAR.x, ALTAR.y);
+  g.fillStyle = 'rgba(10,10,34,.35)'; g.beginPath(); g.arc(8, 10, 182, 0, TAU); g.fill();
+  g.fillStyle = '#282b50'; g.beginPath(); g.arc(0, 0, 178, 0, TAU); g.fill();
+  g.fillStyle = '#34375f'; g.beginPath(); g.arc(0, 0, 156, 0, TAU); g.fill();
+  g.fillStyle = '#3d406e'; g.beginPath(); g.arc(0, 0, 112, 0, TAU); g.fill();
+  g.strokeStyle = 'rgba(183,156,255,.35)'; g.lineWidth = 2.5; g.beginPath(); g.arc(0, 0, 178, 0, TAU); g.stroke();
+  g.strokeStyle = 'rgba(183,156,255,.25)'; g.lineWidth = 2; for(const k of [156, 112, 64]){ g.beginPath(); g.arc(0, 0, k, 0, TAU); g.stroke(); }
+  g.strokeStyle = 'rgba(183,156,255,.18)'; g.lineWidth = 2; for(let i = 0; i < 12; i++){ const a = i*Math.PI/6; g.beginPath(); g.moveTo(Math.cos(a)*64, Math.sin(a)*64); g.lineTo(Math.cos(a)*156, Math.sin(a)*156); g.stroke(); }
+  for(let i = 0; i < 24; i++){ const a = i*Math.PI/12; g.fillStyle = 'rgba(210,190,255,' + (0.25 + (i%3)*0.12) + ')'; g.beginPath(); g.arc(Math.cos(a)*132, Math.sin(a)*132, 2.6, 0, TAU); g.fill(); }
+  // 台阶
+  for(let i = 0; i < 4; i++){ g.fillStyle = ['#41446f','#3a3d65','#33365b','#2c2f51'][i]; g.fillRect(-52 - i*8, 176 + i*16, 104 + i*16, 16); g.strokeStyle = 'rgba(183,156,255,.2)'; g.lineWidth = 1.5; g.strokeRect(-52 - i*8, 176 + i*16, 104 + i*16, 16); }
+  g.restore();
+  for(const a of RUIN_PILLAR_ANGLES){
+    const px = 1450 + Math.cos(a)*152, py = 330 + Math.sin(a)*152;
+    g.save(); g.translate(px, py);
+    g.fillStyle = 'rgba(8,8,28,.4)'; g.beginPath(); g.ellipse(5, 8, 18, 7, 0, 0, TAU); g.fill();
+    g.fillStyle = '#555883'; g.fillRect(-10, -6, 20, 7); g.fillStyle = '#7477a3'; g.fillRect(-7, -56, 14, 50);
+    g.fillStyle = 'rgba(30,30,64,.4)'; g.fillRect(1, -56, 5, 50); g.fillStyle = '#8a8dbb'; g.fillRect(-10, -62, 20, 7);
+    g.fillStyle = 'rgba(183,156,255,.7)'; g.beginPath(); g.arc(0, -68, 3, 0, TAU); g.fill();
+    g.restore();
+  }
+  // 祭台石座
+  g.save(); g.translate(ALTAR.x, ALTAR.y);
+  g.fillStyle = 'rgba(8,8,28,.4)'; g.beginPath(); g.ellipse(0, 8, 34, 13, 0, 0, TAU); g.fill();
+  g.fillStyle = '#4c4f7c'; g.beginPath(); g.ellipse(0, 2, 28, 11, 0, 0, TAU); g.fill(); g.fillStyle = '#666a9b'; g.fillRect(-13, -16, 26, 18); g.fillStyle = '#868ac0'; g.beginPath(); g.ellipse(0, -16, 22, 8, 0, 0, TAU); g.fill();
+  g.restore();
+  LIGHTS.push({x:1450, y:300, r:250, color:'#b79cff', a:.3});
+  // 烬风崖遗迹拱门
+  g.save(); g.translate(2290, 522);
+  g.fillStyle = 'rgba(20,10,8,.35)'; g.beginPath(); g.ellipse(0, 6, 58, 16, 0, 0, TAU); g.fill();
+  g.fillStyle = '#7a5140'; g.fillRect(-48, -66, 15, 72); g.fillRect(33, -66, 15, 72); g.fillRect(-56, -80, 112, 17);
+  g.fillStyle = 'rgba(255,150,80,.55)'; for(const x of [-34, -10, 14, 32]) g.fillRect(x, -73, 8, 3);
+  g.restore();
+  // 大区地名（低对比度）
+  const label = (text, x, y) => { g.save(); g.font = '700 38px "Noto Serif SC","Songti SC",serif'; g.fillStyle = 'rgba(255,242,220,.13)'; g.textAlign = 'left'; const chars = Array.from(text); const sp = 16; let tw = 0; chars.forEach(c => tw += g.measureText(c).width + sp); let cx = x - tw/2; chars.forEach(c => { g.fillText(c, cx, y); cx += g.measureText(c).width + sp; }); g.restore(); };
+  label('云上墟', 1450, 112); label('雾语林', 640, 310); label('栖星镇', 1450, 716); label('烬风崖', 2210, 300); label('镜湖', 680, 1690); label('青禾原', 2080, 1690);
+  // 世界边缘暗角
+  const vg = g.createRadialGradient(W/2, H/2, Math.min(W,H)*.35, W/2, H/2, Math.max(W,H)*.68); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(2,5,12,.72)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
+}
+
+// ---------- 发光缓存与角色绘制 ----------
+const GLOW_CACHE = {};
+function glowSprite(hex){
+  if(GLOW_CACHE[hex]) return GLOW_CACHE[hex];
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, rgba(hex, 1)); gr.addColorStop(.32, rgba(hex, .5)); gr.addColorStop(.68, rgba(hex, .14)); gr.addColorStop(1, rgba(hex, 0));
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); GLOW_CACHE[hex] = c; return c;
+}
+function drawGlow(c, hex, x, y, r, alpha){
+  if(alpha <= 0 || r <= 0) return;
+  c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = clamp(alpha, 0, 1); c.drawImage(glowSprite(hex), x - r, y - r, r*2, r*2); c.restore();
+}
+function drawProp(c, prop, accent){
+  c.save(); c.translate(16, -25);
+  if(prop === 'lantern'){ c.strokeStyle = '#3a2c26'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(0, 4); c.lineTo(0, -10); c.stroke(); c.fillStyle = mixHex(accent,'#ffffff',.2); rr(c, -4.5, -8, 9, 11, 3); c.fill(); c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.arc(-1, -4, 1.4, 0, TAU); c.fill(); }
+  else if(prop === 'staff'){ c.strokeStyle = '#5a4030'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(0, 12); c.lineTo(0, -22); c.stroke(); c.fillStyle = accent; c.beginPath(); c.arc(0, -25, 4, 0, TAU); c.fill(); c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 1.2; c.beginPath(); c.arc(0, -25, 6.5, 0, TAU); c.stroke(); }
+  else if(prop === 'book'){ c.fillStyle = accent; rr(c, -5, -4, 12, 9, 2); c.fill(); c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(-2, -2, 7, 1.5); }
+  else if(prop === 'oar'){ c.strokeStyle = '#6f4e36'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(-2, 14); c.lineTo(3, -18); c.stroke(); c.fillStyle = '#7a573c'; c.beginPath(); c.ellipse(4, -22, 4.2, 8, -0.12, 0, TAU); c.fill(); }
+  else if(prop === 'leaf'){ c.fillStyle = accent; c.beginPath(); c.ellipse(0, -2, 4.5, 8, -0.6, 0, TAU); c.fill(); c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 1; c.beginPath(); c.moveTo(-2, 2); c.lineTo(2, -6); c.stroke(); }
+  else if(prop === 'bag'){ c.fillStyle = '#70523a'; rr(c, -6, -4, 13, 10, 4); c.fill(); c.strokeStyle = accent; c.lineWidth = 1.5; c.beginPath(); c.arc(0, -4, 4, Math.PI, 0); c.stroke(); }
+  else if(prop === 'tool'){ c.strokeStyle = '#5a4030'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, 8); c.lineTo(0, -14); c.stroke(); c.fillStyle = accent; rr(c, -6, -18, 12, 5, 2); c.fill(); }
+  c.restore();
+}
+function drawCharacter(c, x, y, spec, facing, t, opts = {}){
+  const s = opts.scale || 1, moving = !!opts.moving;
+  const bob = moving ? Math.sin(t*11)*1.8 : Math.sin(t*2.1 + (opts.seed || 0))*0.7;
+  c.save(); c.translate(x, y); c.scale(s, s);
+  if(opts.alpha != null) c.globalAlpha = opts.alpha;
+  if(opts.halo){
+    c.save(); c.strokeStyle = rgba(spec.accent, .5 + .25*Math.sin(t*3)); c.lineWidth = 2; c.beginPath(); c.ellipse(0, 1, 26, 10, 0, 0, TAU); c.stroke(); c.restore();
+  }
+  c.fillStyle = 'rgba(0,0,0,.36)'; c.beginPath(); c.ellipse(1, 1, 15, 5.5, 0, 0, TAU); c.fill();
+  const dx = Math.cos(facing), dy = Math.sin(facing);
+  // 披风（拖在身后）
+  c.fillStyle = mixHex(spec.color, '#000000', .3);
+  c.beginPath(); c.moveTo(-11, -34 + bob); c.quadraticCurveTo(-20 - dx*7, -18 + bob, -12 - dx*7, -5 + bob); c.quadraticCurveTo(-dx*4, -1 + bob, 12 - dx*7, -5 + bob); c.quadraticCurveTo(20 - dx*7, -18 + bob, 11, -34 + bob); c.closePath(); c.fill();
+  // 腿
+  const sw = moving ? Math.sin(t*11)*3 : 0;
+  c.fillStyle = '#222940'; rr(c, -8, -12 + bob*.3 + sw*.25, 6, 12, 3); c.fill(); rr(c, 2, -12 + bob*.3 - sw*.25, 6, 12, 3); c.fill();
+  c.fillStyle = spec.accent; c.fillRect(-9, -3 + bob*.3 + sw*.25, 7, 2.2); c.fillRect(2, -3 + bob*.3 - sw*.25, 7, 2.2);
+  // 身体
+  const g = c.createLinearGradient(-12, -38 + bob, 12, -8 + bob); g.addColorStop(0, mixHex(spec.color, '#ffffff', .28)); g.addColorStop(1, mixHex(spec.color, '#000000', .2));
+  c.fillStyle = g; rr(c, -11, -38 + bob, 22, 28, 9); c.fill();
+  c.strokeStyle = rgba(spec.accent, .9); c.lineWidth = 2; c.beginPath(); c.moveTo(-10, -24 + bob); c.lineTo(10, -24 + bob); c.stroke();
+  c.fillStyle = spec.accent; c.beginPath(); c.arc(0, -24 + bob, 2.2, 0, TAU); c.fill();
+  // 手臂
+  const arm = moving ? Math.sin(t*11)*3 : 0;
+  c.fillStyle = mixHex(spec.color, '#000000', .12); c.beginPath(); c.arc(-13, -28 + bob + arm, 4, 0, TAU); c.fill(); c.beginPath(); c.arc(13, -28 + bob - arm, 4, 0, TAU); c.fill();
+  const hood = spec.hair === 3, hc = '#2b263a';
+  if(spec.hair === 1 && !hood){ c.fillStyle = hc; c.beginPath(); c.ellipse(0, -39 + bob, 15, 19, 0, 0, TAU); c.fill(); }
+  // 头
+  c.fillStyle = spec.skin || '#f2cfb0'; c.beginPath(); c.arc(0, -50 + bob, 13.5, 0, TAU); c.fill();
+  if(hood){
+    c.fillStyle = mixHex(spec.color, '#000000', .14); c.beginPath(); c.arc(0, -52 + bob, 15.5, Math.PI*.95, Math.PI*2.05); c.quadraticCurveTo(14, -40 + bob, 4, -41 + bob); c.quadraticCurveTo(-10, -36 + bob, -15.5, -48 + bob); c.closePath(); c.fill();
+    c.fillStyle = spec.accent; c.beginPath(); c.arc(0, -66 + bob, 2.5, 0, TAU); c.fill();
+  } else {
+    c.fillStyle = hc; c.beginPath(); c.arc(0, -54 + bob, 14.2, Math.PI, TAU); c.quadraticCurveTo(8, -47 + bob, 0, -48 + bob); c.quadraticCurveTo(-8, -47 + bob, -14.2, -54 + bob); c.closePath(); c.fill();
+    if(spec.hair === 2){ c.beginPath(); c.arc(0, -67 + bob, 5.5, 0, TAU); c.fill(); c.fillStyle = spec.accent; c.beginPath(); c.arc(0, -67 + bob, 1.8, 0, TAU); c.fill(); }
+  }
+  // 脸
+  if(dy > -0.55){
+    const ex = dx*3.6, ey = -49.5 + bob + dy*1.2; c.fillStyle = '#2a2433';
+    c.beginPath(); c.arc(-4.2 + ex, ey, 1.5, 0, TAU); c.fill(); c.beginPath(); c.arc(4.2 + ex, ey, 1.5, 0, TAU); c.fill();
+    c.fillStyle = 'rgba(232,130,120,.32)'; c.beginPath(); c.arc(-8.5 + ex, ey + 3.6, 2.2, 0, TAU); c.fill(); c.beginPath(); c.arc(8.5 + ex, ey + 3.6, 2.2, 0, TAU); c.fill();
+  }
+  if(opts.prop) drawProp(c, opts.prop, spec.accent);
+  c.restore();
+}
+function drawBust(c, spec){
+  const w = 160, h = 160; c.clearRect(0, 0, w, h);
+  let g = c.createRadialGradient(80, 78, 6, 80, 82, 86); g.addColorStop(0, rgba(spec.accent, .34)); g.addColorStop(.62, rgba(spec.accent, .08)); g.addColorStop(1, 'rgba(8,13,28,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+  c.strokeStyle = rgba(spec.accent, .4); c.lineWidth = 1.6; c.beginPath(); c.arc(80, 80, 64, 0, TAU); c.stroke();
+  c.strokeStyle = rgba(spec.accent, .18); c.lineWidth = 1; c.beginPath(); c.arc(80, 80, 72, 0, TAU); c.stroke();
+  // 肩与衣领
+  const cg = c.createLinearGradient(30, 110, 130, 160); cg.addColorStop(0, mixHex(spec.color, '#ffffff', .2)); cg.addColorStop(1, mixHex(spec.color, '#000000', .28));
+  c.fillStyle = cg; c.beginPath(); c.moveTo(18, 160); c.quadraticCurveTo(20, 118, 62, 110); c.lineTo(98, 110); c.quadraticCurveTo(140, 118, 142, 160); c.closePath(); c.fill();
+  c.fillStyle = mixHex(spec.color, '#ffffff', .1); c.beginPath(); c.moveTo(64, 112); c.lineTo(80, 138); c.lineTo(96, 112); c.lineTo(86, 108); c.lineTo(80, 120); c.lineTo(74, 108); c.closePath(); c.fill();
+  c.fillStyle = spec.accent; c.beginPath(); c.arc(80, 144, 3, 0, TAU); c.fill();
+  c.fillStyle = mixHex(spec.skin || '#f2cfb0', '#000000', .1); rr(c, 68, 100, 24, 20, 8); c.fill();
+  const hood = spec.hair === 3, hc = '#2b263a';
+  if(spec.hair === 1 && !hood){ c.fillStyle = hc; c.beginPath(); c.ellipse(80, 92, 38, 46, 0, 0, TAU); c.fill(); }
+  c.fillStyle = spec.skin || '#f2cfb0'; c.beginPath(); c.ellipse(80, 82, 30, 34, 0, 0, TAU); c.fill();
+  if(hood){
+    c.fillStyle = mixHex(spec.color, '#000000', .12); c.beginPath(); c.moveTo(44, 92); c.quadraticCurveTo(38, 46, 80, 34); c.quadraticCurveTo(122, 46, 116, 92); c.quadraticCurveTo(112, 64, 92, 60); c.quadraticCurveTo(80, 54, 68, 60); c.quadraticCurveTo(48, 64, 44, 92); c.closePath(); c.fill();
+    c.fillStyle = spec.accent; c.beginPath(); c.arc(80, 38, 4, 0, TAU); c.fill();
+  } else {
+    c.fillStyle = hc; c.beginPath(); c.moveTo(49, 82); c.quadraticCurveTo(46, 44, 80, 42); c.quadraticCurveTo(114, 44, 111, 82); c.quadraticCurveTo(104, 62, 86, 58); c.quadraticCurveTo(70, 58, 62, 64); c.quadraticCurveTo(54, 70, 49, 82); c.closePath(); c.fill();
+    if(spec.hair === 2){ c.beginPath(); c.arc(80, 34, 11, 0, TAU); c.fill(); c.fillStyle = spec.accent; c.beginPath(); c.arc(80, 34, 3.4, 0, TAU); c.fill(); }
+    c.fillStyle = 'rgba(255,255,255,.08)'; c.beginPath(); c.ellipse(66, 54, 12, 4, -0.4, 0, TAU); c.fill();
+  }
+  // 五官
+  c.fillStyle = '#2a2433'; c.beginPath(); c.ellipse(67, 84, 3.4, 4.6, 0, 0, TAU); c.fill(); c.beginPath(); c.ellipse(93, 84, 3.4, 4.6, 0, 0, TAU); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.arc(68.4, 82.4, 1.1, 0, TAU); c.fill(); c.beginPath(); c.arc(94.4, 82.4, 1.1, 0, TAU); c.fill();
+  c.strokeStyle = 'rgba(42,36,51,.45)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(61, 74); c.quadraticCurveTo(67, 71, 73, 73); c.stroke(); c.beginPath(); c.moveTo(87, 73); c.quadraticCurveTo(93, 71, 99, 74); c.stroke();
+  c.fillStyle = 'rgba(236,132,122,.34)'; c.beginPath(); c.ellipse(59, 93, 5.5, 3.2, 0, 0, TAU); c.fill(); c.beginPath(); c.ellipse(101, 93, 5.5, 3.2, 0, 0, TAU); c.fill();
+  c.strokeStyle = '#8a4c4c'; c.lineWidth = 2; c.lineCap = 'round'; c.beginPath(); c.moveTo(75, 98); c.quadraticCurveTo(80, 102, 85, 98); c.stroke();
+}
+
+// ---------- 动态场景绘制 ----------
+const CTX = $('#game').getContext('2d');
+const AMB_COLORS = {firefly:'#8ff5d8', ember:'#ffab5e', petal:'#f3c98a', star:'#d8c9ff', mote:'#ffe3a3'};
+function resizeCanvas(){
+  view.dpr = Math.min(window.devicePixelRatio || 1, 2); view.vw = window.innerWidth; view.vh = window.innerHeight;
+  const cv = $('#game'); cv.width = Math.round(view.vw * view.dpr); cv.height = Math.round(view.vh * view.dpr);
+}
+function cameraFollow(){
+  const vw = view.vw, vh = view.vh, p = S.player;
+  const fx = S.mode === 'npc' && S.npcMode.active ? S.npcMode.x : p.x, fy = S.mode === 'npc' && S.npcMode.active ? S.npcMode.y : p.y;
+  return {x: W <= vw ? (W - vw)/2 : clamp(fx - vw/2, 0, W - vw), y: H <= vh ? (H - vh)/2 : clamp(fy - vh/2, 0, H - vh)};
+}
+function assignAmbient(a){
+  const rg = regionAt(a.x, a.y); a.type = ({forest:'firefly', ember:'ember', ruins:'star', plains:'petal', lake:'mote', town:'mote'})[rg.id] || 'mote';
+  a.vy = a.type === 'ember' ? -rnd(8, 20) : a.type === 'petal' ? -rnd(3, 10) : rnd(-6, 6);
+}
+function respawnAmbient(a){
+  const cam = view.cam; a.x = clamp(cam.x + rnd(-80, view.vw + 80), 10, W - 10); a.y = clamp(cam.y + rnd(-80, view.vh + 80), 10, H - 10);
+  a.life = a.max = rnd(4, 9); a.size = rnd(1.2, 2.6); a.vx = rnd(-8, 8); a.phase = rnd(TAU); assignAmbient(a);
+}
+function updateAmbient(dt){
+  for(const a of AMBIENT){ a.life -= dt; if(a.life <= 0){ respawnAmbient(a); continue; } a.x += a.vx*dt; a.y += a.vy*dt; a.x += Math.sin(a.phase + gameT*1.2)*5*dt; }
+}
+function drawAmbient(t){
+  const c = CTX, cam = view.cam;
+  for(const a of AMBIENT){
+    if(a.life <= 0) continue; const x = a.x - cam.x, y = a.y - cam.y; if(x < -30 || x > view.vw + 30 || y < -30 || y > view.vh + 30) continue;
+    const k = Math.sin(clamp(a.life/a.max, 0, 1)*Math.PI), col = AMB_COLORS[a.type] || '#ffe3a3';
+    drawGlow(c, col, x, y, a.size*5.5, .42*k); c.save(); c.globalAlpha = .75*k; c.fillStyle = col; c.beginPath(); c.arc(x + Math.sin(t*1.3 + a.phase)*3, y, a.size*.72, 0, TAU); c.fill(); c.restore();
+  }
+}
+function drawMarker(x, y, color, glyph, t, phase = 0){
+  const c = CTX, yy = y + Math.sin(t*3 + phase)*4;
+  drawGlow(c, color, x, yy, 24, .5);
+  c.save(); c.translate(x, yy); c.rotate(Math.PI/4); c.fillStyle = color; c.fillRect(-8, -8, 16, 16); c.strokeStyle = 'rgba(255,255,255,.65)'; c.lineWidth = 1.5; c.strokeRect(-8, -8, 16, 16); c.restore();
+  c.save(); c.fillStyle = '#1a1424'; c.font = '700 12px "Noto Sans SC",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(glyph, x, yy + .5); c.restore();
+}
+function drawTag(text, x, y, opts = {}){
+  const c = CTX; c.save(); c.font = (opts.bold ? '600 ' : '500 ') + (opts.size || 12) + 'px "Noto Sans SC","PingFang SC",sans-serif';
+  const w = c.measureText(text).width + 18, h = opts.h || 21;
+  c.fillStyle = opts.bg || 'rgba(7,12,24,.74)'; rr(c, x - w/2, y - h, w, h, h/2); c.fill();
+  if(opts.stroke){ c.strokeStyle = opts.stroke; c.lineWidth = 1; c.stroke(); }
+  c.fillStyle = opts.color || '#f4efe2'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, x, y - h/2 + .5); c.restore();
+}
+function tagHiddenByHud(x, y){
+  const vw = view.vw, vh = view.vh, mobile = vw < 700;
+  if(mobile){ if(x < vw && y < 150) return true; if(x > vw - 155 && y < 130) return true; if(y > vh - 190) return true; return false; }
+  if(x < 360 && y < 128) return true;                       // 品牌 / 任务卡角
+  if(x > vw - 276 && y < 268) return true;                  // 小地图 / 世界记忆
+  if(x < 365 && y > vh - 225) return true;                  // 玩家卡
+  if(x > vw - 335 && y > vh - 205) return true;             // 世界回响
+  if(y > vh - 115 && Math.abs(x - vw/2) < 230) return true; // 底部快捷栏
+  if(y < 72 && Math.abs(x - vw/2) < 300) return true;       // 顶部提示
+  return false;
+}
+function drawNpcTag(n, sx, sy, t){
+  const c = CTX; const isProxy = !!n.proxy;
+  drawTag((isProxy ? '● ' : '') + n.name, sx, sy - (isProxy ? 66 : 68), {color: isProxy ? '#e2f2ff' : '#f8efdc'});
+  if(isProxy) drawTag('驻界中 · ' + n.role, sx, sy - 88, {color: rgba(n.spec.accent, .96), size:10.5, h:18, bg:'rgba(8,14,30,.78)', stroke:rgba(n.spec.accent, .3)});
+  const mn = mainNpcId();
+  const topY = sy - (isProxy ? 112 : 90);
+  if(n.id === mn) drawMarker(sx, topY - 10, '#f6d38b', '!', t, 0);
+  let sideMark = false; for(const id of activeSideIds()){ const tp = sideTargetPos(id); if(tp && Math.abs(tp.x - n.x) < 3 && Math.abs(tp.y - n.y) < 3){ sideMark = true; break; } }
+  if(sideMark) drawMarker(sx + (n.id === mn ? 24 : 0), topY - 10, '#8ff5d8', '✦', t, 1.2);
+  if(n.id === 'wen' || n.id === 'wendeng'){ if(S.mainStage === 2) drawGlow(c, '#f6d38b', sx, sy - 30, 60, .22); }
+}
+function drawDecorative(t, cam){
+  const c = CTX, ox = -cam.x, oy = -cam.y;
+  // 湖面波光
+  c.save(); c.strokeStyle = 'rgba(170,225,255,.22)'; c.lineWidth = 1.8;
+  for(let i = 0; i < 8; i++){ const rx = 350 + i*56, ry = 60 + i*36; const a = 520 + i*0.8 + Math.sin(t*0.5 + i)*0.25; c.beginPath(); c.ellipse(LAKE.x + ox, LAKE.y + oy, 150 + i*10, 74 + i*7, 0, Math.PI*1.12 + Math.sin(t*.3+i)*.03, Math.PI*1.12 + .32 + Math.sin(t*.3+i)*.03); c.stroke(); }
+  c.restore();
+  // 风车叶片
+  c.save(); c.translate(2120 + ox, 1292 + oy); c.rotate(t*0.42);
+  for(let i = 0; i < 4; i++){ c.rotate(Math.PI/2); c.strokeStyle = '#e5d1ab'; c.lineWidth = 5; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -58); c.stroke(); c.fillStyle = 'rgba(240,225,190,.74)'; c.beginPath(); c.moveTo(5, -56); c.lineTo(17, -50); c.lineTo(20, -18); c.lineTo(5, -22); c.closePath(); c.fill(); c.strokeStyle = 'rgba(90,64,42,.45)'; c.lineWidth = 1.5; c.stroke(); }
+  c.fillStyle = '#6b4b35'; c.beginPath(); c.arc(0, 0, 7, 0, TAU); c.fill(); c.restore();
+  // 引路灯火焰
+  const b = BEACON, bx = b.x + ox, by = b.y - 52 + oy; const col = S.flags.lamp ? LAMP_INFO[S.flags.lamp].color : '#b9925a'; const power = S.flags.lamp ? 1 : .45;
+  c.save(); c.globalCompositeOperation = 'lighter';
+  const beam = c.createLinearGradient(bx, by, bx, by - 330); beam.addColorStop(0, rgba(col, .34*power)); beam.addColorStop(.5, rgba(col, .12*power)); beam.addColorStop(1, rgba(col, 0));
+  c.fillStyle = beam; c.beginPath(); c.moveTo(bx - 26, by); c.lineTo(bx - 92, by - 340); c.lineTo(bx + 92, by - 340); c.lineTo(bx + 26, by); c.closePath(); c.fill();
+  c.restore();
+  drawGlow(c, col, bx, by - 16, 120*power + 12*Math.sin(t*3), .58*power + .12);
+  drawGlow(c, '#fff3d0', bx, by - 14, 30*power + 4*Math.sin(t*5), .8*power);
+  c.save(); c.translate(bx, by - 30 + Math.sin(t*3.2)*3); c.fillStyle = rgba(mixHex(col, '#ffffff', .55), .92*power);
+  c.beginPath(); c.moveTo(0, 14); c.bezierCurveTo(-16, 2, -10, -12, 0, -28); c.bezierCurveTo(10, -12, 16, 2, 0, 14); c.fill(); c.restore();
+  // 星陨台悬浮水晶与旋转光环
+  const ax = ALTAR.x + ox, ay = ALTAR.y + oy, active = S.mainStage >= 4;
+  c.save(); c.translate(ax, ay); c.rotate(t*0.14); c.strokeStyle = rgba('#b79cff', active ? .42 : .22); c.lineWidth = 2.5; c.setLineDash([14, 12]); c.beginPath(); c.ellipse(0, 0, 120, 120, 0, 0, TAU); c.stroke(); c.setLineDash([]); c.restore();
+  c.save(); c.translate(ax, ay); c.strokeStyle = rgba('#7fe3d4', active ? .3 : .14); c.lineWidth = 2; c.beginPath(); c.ellipse(0, 0, 96, 38, -t*0.2, 0, TAU); c.stroke(); c.restore();
+  const cy = ay - 54 + Math.sin(t*1.8)*7; drawGlow(c, '#b79cff', ax, cy, active ? 92 : 52, active ? .6 : .3);
+  c.save(); c.translate(ax, cy); c.rotate(Math.sin(t*.6)*.25); const cs = active ? 1.1 : .78; c.fillStyle = '#d9ccff'; c.beginPath(); c.moveTo(0, -20*cs); c.lineTo(12*cs, 0); c.lineTo(0, 20*cs); c.lineTo(-12*cs, 0); c.closePath(); c.fill(); c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 1.6; c.stroke(); c.restore();
+}
+function drawPickups(t){
+  const c = CTX, cam = view.cam;
+  for(const p of S.pickups){
+    if(!p.alive) continue;
+    if(p.type === 'poem' && !(S.side.nanfeng_poem && S.side.nanfeng_poem.status === 'active' && !S.hasPoem)) continue;
+    const x = p.x - cam.x, y = p.y - cam.y; if(x < -40 || x > view.vw + 40 || y < -40 || y > view.vh + 40) continue;
+    const yy = y - 10 + Math.sin(t*2.4 + p.bob)*3;
+    if(p.type === 'star'){
+      drawGlow(c, p.aiq ? '#7fe3d4' : '#ffe3a3', x, yy, 22, .5);
+      c.save(); c.translate(x, yy); c.rotate(t*0.8 + p.bob); c.fillStyle = p.aiq ? '#b8fff4' : '#ffe9b0'; c.beginPath(); for(let i = 0; i < 8; i++){ const a = i*Math.PI/4, r = i % 2 ? 3 : 8.5; c.lineTo(Math.cos(a)*r, Math.sin(a)*r); } c.closePath(); c.fill(); c.restore();
+    } else if(p.type === 'flower'){
+      drawGlow(c, p.aiq ? '#7fe3d4' : '#ffd27a', x, yy, 20, .42);
+      c.save(); c.translate(x, yy); for(let i = 0; i < 5; i++){ c.rotate(TAU/5); c.fillStyle = 'rgba(255,232,170,.92)'; c.beginPath(); c.ellipse(0, -6, 3.4, 5.6, 0, 0, TAU); c.fill(); } c.fillStyle = '#fff6da'; c.beginPath(); c.arc(0, 0, 3, 0, TAU); c.fill(); c.restore();
+    } else if(p.type === 'crystal'){
+      drawGlow(c, p.aiq ? '#7fe3d4' : '#ffb066', x, yy, 24, .46);
+      c.save(); c.translate(x, yy); c.fillStyle = p.aiq ? '#a9f4ec' : '#ffc27e'; c.beginPath(); c.moveTo(0, -13); c.lineTo(8, -3); c.lineTo(5, 10); c.lineTo(-6, 9); c.lineTo(-8, -2); c.closePath(); c.fill(); c.fillStyle = 'rgba(255,255,255,.38)'; c.beginPath(); c.moveTo(0, -13); c.lineTo(2, -2); c.lineTo(0, 9); c.lineTo(-4, -2); c.closePath(); c.fill(); c.restore();
+    } else if(p.type === 'poem'){
+      drawGlow(c, '#7fe3d4', x, yy, 26, .48);
+      c.save(); c.translate(x, yy); c.rotate(-.18 + Math.sin(t*1.6)*.06); c.fillStyle = '#f3e7c8'; rr(c, -8, -10, 16, 20, 2); c.fill(); c.strokeStyle = 'rgba(90,70,45,.5)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(-4, -4); c.lineTo(4, -4); c.moveTo(-4, 0); c.lineTo(4, 0); c.moveTo(-4, 4); c.lineTo(2, 4); c.stroke(); c.restore();
+    }
+  }
+}
+function drawEnemy(e, t){
+  const c = CTX, x = e.x - view.cam.x, y = e.y - view.cam.y;
+  const bob = Math.sin(t*3 + e.phase)*3;
+  c.save(); c.translate(x, y);
+  c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(0, 4, 20, 7, 0, 0, TAU); c.fill();
+  drawGlow(c, '#8a5cff', 0, -18 + bob, 42, .34);
+  const body = e.hitT > 0 ? '#f4eaff' : '#2a1f4b';
+  c.fillStyle = body; c.beginPath(); c.moveTo(-17, -14 + bob); c.quadraticCurveTo(-22, -44 + bob, 0, -44 + bob); c.quadraticCurveTo(22, -44 + bob, 17, -14 + bob); c.quadraticCurveTo(12, 4 + Math.sin(t*6 + e.phase)*4, 0, 2); c.quadraticCurveTo(-12, 4 + Math.sin(t*6 + e.phase)*4, -17, -14 + bob); c.closePath(); c.fill();
+  c.fillStyle = 'rgba(160,120,255,.42)'; c.beginPath(); c.ellipse(0, -22 + bob, 7, 10, 0, 0, TAU); c.fill();
+  c.fillStyle = '#d9c7ff'; c.beginPath(); c.ellipse(-7, -28 + bob, 3, 4.2, 0, 0, TAU); c.fill(); c.beginPath(); c.ellipse(7, -28 + bob, 3, 4.2, 0, 0, TAU); c.fill();
+  if(e.hp < e.maxHp){ c.fillStyle = 'rgba(0,0,0,.55)'; rr(c, -20, -64, 40, 5, 2.5); c.fill(); c.fillStyle = '#b79cff'; rr(c, -20, -64, 40*(e.hp/e.maxHp), 5, 2.5); c.fill(); }
+  c.restore();
+}
+function drawOwnProxy(t){
+  const nm = S.npcMode, x = nm.x - view.cam.x, y = nm.y - view.cam.y, spec = playerSpec(); const role = ROLE_DEFS[nm.role] || ROLE_DEFS.lampmaker;
+  drawGlow(CTX, spec.accent, x, y - 26, 74, .22 + .05*Math.sin(t*2.5));
+  drawCharacter(CTX, x, y, spec, Math.PI/2, t, {halo:true, prop:Object.values(NPCS).find(n => n.role === nm.role)?.spec.prop || 'lantern', seed:1});
+  drawTag('● ' + S.player.name + '（你）', x, y - 66, {color:'#fff3d6', stroke:'rgba(246,211,139,.45)'});
+  drawTag('驻界中 · ' + role.name, x, y - 88, {color: spec.accent, size:10.5, h:18, bg:'rgba(8,14,30,.78)', stroke:rgba(spec.accent,.35)});
+  drawMarker(x, y - 124 + Math.sin(t*3)*3, '#f6d38b', '✦', t, 0.5);
+}
+function drawWalker(w, t){
+  const c = CTX, x = w.x - view.cam.x, y = w.y - view.cam.y; const a = clamp(1.15 - w.t, 0, 1) * .8;
+  drawGlow(c, w.color, x, y - 24, 34, .3*a + .1);
+  drawCharacter(c, x, y, {color:w.color, hair:pickHair(w.id), accent:mixHex(w.color,'#ffffff',.4), skin:'#f2cfb0'}, Math.atan2(w.ty - w.sy, w.tx - w.sx), t, {scale:.86, moving:true, alpha:a, seed:w.id});
+  if(w.t < 1.1) drawTag(w.name, x, y - 52, {size:10, h:17, bg:'rgba(7,12,24,.55)', color:rgba(w.color, .95)});
+}
+function pickHair(seed){ return Math.abs(Math.round(seed*7919)) % 4; }
+function mainTarget(){
+  switch(S.mainStage){
+    case 0: return {x:NPCS.wendeng.x, y:NPCS.wendeng.y, label:'闻灯'};
+    case 1: return {x:NPCS.qingwu.x, y:NPCS.qingwu.y, label:'青芜'};
+    case 2: return {x:NPCS.wendeng.x, y:NPCS.wendeng.y, label:'闻灯'};
+    case 3: return {x:NPCS.xiaoman.x, y:NPCS.xiaoman.y, label:'小满'};
+    case 4: return {x:ALTAR.x, y:ALTAR.y + 36, label:'星陨台'};
+    default: return null;
+  }
+}
+function mainNpcId(){ return ({0:'wendeng', 1:'qingwu', 2:'wendeng', 3:'xiaoman'})[S.mainStage] || null; }
+function sideTargetPos(id){
+  if(id === 'alan_watch') return NPCS.qingwu;
+  if(id === 'k_crystal') return NPCS.laok;
+  if(id === 'momo_flower') return NPCS.momo;
+  if(id === 'nanfeng_poem') return S.hasPoem ? NPCS.nanfeng : {x:POEM_SPOT.x, y:POEM_SPOT.y};
+  return null;
+}
+function activeSideIds(){ return Object.keys(S.side).filter(id => S.side[id].status === 'active'); }
+function drawGuide(t){
+  const c = CTX, tg = mainTarget(); if(!tg) return; const cam = view.cam, vw = view.vw, vh = view.vh; const tx = tg.x - cam.x, ty = tg.y - cam.y;
+  const inView = tx > 56 && tx < vw - 56 && ty > 90 && ty < vh - 110;
+  if(inView){
+    c.save(); drawGlow(c, '#f6d38b', tx, ty + 4, 44, .22 + .06*Math.sin(t*3)); c.strokeStyle = 'rgba(246,211,139,.68)'; c.lineWidth = 2; c.beginPath(); c.ellipse(tx, ty + 5, 25 + 2*Math.sin(t*3), 9 + Math.sin(t*3), 0, 0, TAU); c.stroke(); c.restore();
+    if(S.mode === 'npc') drawMarker(tx, ty - 34 + Math.sin(t*3)*3, '#f6d38b', '✦', t, 0);
+    return;
+  }
+  const cx = vw/2, cy = vh/2; const dx = tx - cx, dy = ty - cy; const rx = Math.max(110, vw/2 - 66), ry = Math.max(115, vh/2 - 112);
+  const kk = 1 / Math.sqrt((dx/rx)*(dx/rx) + (dy/ry)*(dy/ry)); const px = clamp(cx + dx*kk, 50, vw - 50), py = clamp(cy + dy*kk, 96, vh - 110); const ang = Math.atan2(dy, dx);
+  c.save(); c.translate(px, py);
+  c.fillStyle = 'rgba(8,13,27,.82)'; c.beginPath(); c.arc(0, 0, 23, 0, TAU); c.fill(); c.strokeStyle = 'rgba(246,211,139,.55)'; c.lineWidth = 1.5; c.stroke();
+  c.save(); c.rotate(ang); c.fillStyle = '#f6d38b'; c.beginPath(); c.moveTo(11, 0); c.lineTo(-6, -7); c.lineTo(-3, 0); c.lineTo(-6, 7); c.closePath(); c.fill(); c.restore();
+  c.fillStyle = '#f6d38b'; c.font = '600 11px "Noto Sans SC",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'top'; c.fillText(lenFromPoint(tg.x, tg.y) + 'm', 0, 29); c.restore();
+}
+function drawWorld(t, dt, splash = false){
+  const c = CTX, dpr = view.dpr, vw = view.vw, vh = view.vh;
+  c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, vw, vh);
+  let cam;
+  if(splash){ const fx = 1450 + Math.sin(t*.06)*190, fy = 960 + Math.cos(t*.045)*85; cam = {x: W <= vw ? (W-vw)/2 : clamp(fx - vw/2, 0, W - vw), y: H <= vh ? (H-vh)/2 : clamp(fy - vh/2, 0, H - vh)}; }
+  else { cam = cameraFollow(); if(screenShake > .4){ cam = {x: cam.x + rnd(-screenShake, screenShake), y: cam.y + rnd(-screenShake, screenShake)}; } }
+  view.cam = cam;
+  c.drawImage(WC, -cam.x, -cam.y);
+  c.fillStyle = 'rgba(5,9,24,.27)'; c.fillRect(0, 0, vw, vh);
+  // 灯光
+  for(const L of LIGHTS){
+    const x = L.x - cam.x, y = L.y - cam.y; if(x < -L.r || x > vw + L.r || y < -L.r || y > vh + L.r) continue;
+    let col = L.color, a = L.a || .3;
+    if(L.kind === 'beacon'){ col = S.flags.lamp ? LAMP_INFO[S.flags.lamp].color : '#b9925a'; a *= S.flags.lamp ? 1.25 : .7; }
+    drawGlow(c, col, x, y, L.r, a * (.92 + .08*Math.sin(t*2.4 + L.x*.01)));
+  }
+  // 角色微光
+  for(const n of Object.values(NPCS)){ if(!n.proxy) continue; const x = n.x - cam.x, y = n.y - cam.y; if(x < -80 || x > vw + 80 || y < -80 || y > vh + 80) continue; drawGlow(c, n.spec.accent, x, y - 24, 58, .16 + .04*Math.sin(t*2 + n.x)); }
+  if(!splash && S.mode === 'player'){ const x = S.player.x - cam.x, y = S.player.y - cam.y; drawGlow(c, playerSpec().accent, x, y - 22, 52, .16); }
+  if(!splash && S.mode === 'npc'){ const x = S.npcMode.x - cam.x, y = S.npcMode.y - cam.y; drawGlow(c, playerSpec().accent, x, y - 24, 78, .24); }
+  drawDecorative(t, cam);
+  drawAmbient(t);
+  if(splash){
+    for(const n of Object.values(NPCS)) drawCharacter(c, n.x - cam.x, n.y - cam.y, n.spec, Math.PI/2 + Math.sin(t*.2 + n.x*.01)*.3, t, {prop:n.spec.prop, seed:n.x});
+    return;
+  }
+  drawPickups(t);
+  // 深度排序绘制
+  const list = [];
+  for(const n of Object.values(NPCS)){
+    const x = n.x - cam.x, y = n.y - cam.y; if(x < -90 || x > vw + 90 || y < -100 || y > vh + 100) continue;
+    list.push({y:n.y, fn:() => { const px = S.mode === 'npc' ? S.npcMode.x : S.player.x, py = S.mode === 'npc' ? S.npcMode.y : S.player.y; const d = Math.hypot(px - n.x, py - n.y); const face = d < 230 ? Math.atan2(py - n.y, px - n.x) : Math.PI/2; const bob = Math.sin(t*1.6 + n.x*.02)*.6; drawCharacter(c, x, y + bob, n.spec, face, t, {prop:n.spec.prop, seed:n.x}); }});
+  }
+  if(S.mode === 'npc') list.push({y:S.npcMode.y, fn:() => drawOwnProxy(t)});
+  else { const px = S.player.x - cam.x, py = S.player.y - cam.y; list.push({y:S.player.y, fn:() => drawCharacter(c, px, py, playerSpec(), S.player.facing, t, {moving:movementActive(), seed:0})}); }
+  for(const e of S.enemies){ if(!e.alive) continue; const x = e.x - cam.x, y = e.y - cam.y; if(x < -60 || x > vw + 60 || y < -80 || y > vh + 80) continue; list.push({y:e.y, fn:() => drawEnemy(e, t)}); }
+  if(S.mode === 'npc') for(const w of S.npcMode.walkers) list.push({y:w.y, fn:() => drawWalker(w, t)});
+  list.sort((a, b) => a.y - b.y).forEach(d => d.fn());
+  // 技能与粒子
+  for(const p of S.projectiles){ const x = p.x - cam.x, y = p.y - cam.y; for(let i = 0; i < p.trail.length; i++){ const tr = p.trail[i]; drawGlow(c, '#ffe7ad', tr.x - cam.x, tr.y - cam.y, 20*(1 - i/p.trail.length*.5), .22*(1 - i/p.trail.length)); } drawGlow(c, '#f6d38b', x, y, 26, .8); c.save(); c.fillStyle = '#fff7df'; c.beginPath(); c.arc(x, y, 4.5, 0, TAU); c.fill(); c.restore(); }
+  for(const p of S.particles){ const k = clamp(p.life / p.max, 0, 1); drawGlow(c, p.color, p.x - cam.x, p.y - cam.y, p.size*4, .5*k); c.save(); c.globalAlpha = k; c.fillStyle = p.color; c.beginPath(); c.arc(p.x - cam.x, p.y - cam.y, p.size*.6, 0, TAU); c.fill(); c.restore(); }
+  // 标签与标记
+  for(const n of Object.values(NPCS)){ const x = n.x - cam.x, y = n.y - cam.y; if(x < -100 || x > vw + 100 || y < -110 || y > vh + 120) continue; if(tagHiddenByHud(x, y)) continue; drawNpcTag(n, x, y, t); }
+  // 飘字
+  for(const f of S.floaters){ const k = clamp(f.life / f.max, 0, 1); c.save(); c.globalAlpha = k; c.fillStyle = f.color; c.font = '600 13px "Noto Sans SC",sans-serif'; c.textAlign = 'center'; c.fillText(f.text, f.x - cam.x, f.y - cam.y); c.restore(); }
+  drawGuide(t);
+}
+
+// ---------- 小地图 ----------
+let MM_BASE = null;
+function buildMinimapBase(){
+  const cv = $('#minimap'); MM_BASE = document.createElement('canvas'); MM_BASE.width = cv.width; MM_BASE.height = cv.height;
+  const g = MM_BASE.getContext('2d'); g.drawImage(WC, 0, 0, MM_BASE.width, MM_BASE.height); g.fillStyle = 'rgba(6,12,26,.16)'; g.fillRect(0, 0, MM_BASE.width, MM_BASE.height);
+}
+function drawMinimap(){
+  if(!MM_BASE) buildMinimapBase(); const cv = $('#minimap'), g = cv.getContext('2d'), w = cv.width, h = cv.height, kx = w / W, ky = h / H;
+  g.clearRect(0, 0, w, h); g.drawImage(MM_BASE, 0, 0);
+  // 驻界者光点
+  for(const n of Object.values(NPCS)){ if(!n.proxy) continue; g.fillStyle = rgba(n.spec.accent, .95); g.beginPath(); g.arc(n.x * kx, n.y * ky, 5, 0, TAU); g.fill(); g.strokeStyle = 'rgba(6,10,22,.8)'; g.lineWidth = 2; g.stroke(); }
+  // 委托
+  for(const id of activeSideIds()){ const tp = sideTargetPos(id); if(!tp) continue; g.save(); g.translate(tp.x * kx, tp.y * ky); g.rotate(Math.PI/4); g.fillStyle = '#8ff5d8'; g.fillRect(-6, -6, 12, 12); g.strokeStyle = 'rgba(6,10,22,.8)'; g.lineWidth = 2; g.strokeRect(-6, -6, 12, 12); g.restore(); }
+  // AI 奇遇
+  const q = S.aiQuest; if(q && !q.done) for(const p of S.pickups){ if(p.alive && p.aiq){ g.fillStyle = '#ffffff'; g.beginPath(); g.arc(p.x * kx, p.y * ky, 4, 0, TAU); g.fill(); } }
+  // 主线
+  const tg = mainTarget(); if(tg){ g.save(); g.translate(tg.x * kx, tg.y * ky); g.rotate(Math.PI/4); g.fillStyle = '#f6d38b'; g.fillRect(-9, -9, 18, 18); g.strokeStyle = 'rgba(20,14,28,.9)'; g.lineWidth = 3; g.strokeRect(-9, -9, 18, 18); g.restore(); }
+  // 玩家
+  const px = (S.mode === 'npc' ? S.npcMode.x : S.player.x) * kx, py = (S.mode === 'npc' ? S.npcMode.y : S.player.y) * ky;
+  g.save(); g.translate(px, py); g.rotate(S.mode === 'npc' ? 0 : S.player.facing + Math.PI/2); g.fillStyle = '#ffffff'; g.strokeStyle = 'rgba(6,12,26,.9)'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -13); g.lineTo(8, 9); g.lineTo(0, 4); g.lineTo(-8, 9); g.closePath(); g.stroke(); g.fill(); g.restore();
+}
+
+// ---------- HUD 与反馈 ----------
+function movementActive(){ if(S.mode !== 'player') return false; let any = keys['w'] || keys['a'] || keys['s'] || keys['d'] || keys['arrowup'] || keys['arrowdown'] || keys['arrowleft'] || keys['arrowright'] || (joy.active && Math.hypot(joy.x, joy.y) > .15); return !!any; }
+function toast(msg, type = ''){
+  const wrap = $('#toastWrap'); const el = document.createElement('div'); el.className = 'toast ' + type; el.textContent = msg; wrap.appendChild(el);
+  while(wrap.children.length > 4) wrap.removeChild(wrap.firstChild);
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 380); }, 3000);
+}
+function addFloater(x, y, text, color = '#f6d38b'){ S.floaters.push({x, y, text, color, life:1.35, max:1.35}); }
+function burst(x, y, color = '#f6d38b', n = 12, spd = 110){
+  for(let i = 0; i < n; i++){ const a = rnd(TAU), v = spd * rnd(.25, 1); S.particles.push({x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v - 24, life:rnd(.35, .8), max:.8, color, size:rnd(1.6, 3.4), g:70}); }
+}
+const FEED_TAGS = {world:'世界', echo:'回响', quest:'主线', proxy:'驻界', system:'系统', ai:'AI'};
+function addFeed(text, type = 'system'){ S.feed.unshift({text, type}); if(S.feed.length > 24) S.feed.pop(); renderFeed(); }
+function renderFeed(){
+  const wrap = $('#feedList'); if(!wrap) return;
+  wrap.innerHTML = S.feed.slice(0, 6).map(f => '<div class="feed-item"><span class="ftag ' + f.type + '">' + (FEED_TAGS[f.type] || '系统') + '</span>' + esc(f.text) + '</div>').join('') || '<div class="feed-item" style="color:#7f8ca6">世界还很安静。你的第一步，会成为第一条回响。</div>';
+}
+function segBarHTML(cat, obj, key){
+  const cols = COMM_COLORS[cat]; return '<div class="segbar">' + Object.keys(obj).map(k => '<span style="width:' + obj[k] + '%;background:' + cols[k] + '"></span>').join('') + '</div>';
+}
+function topKey(obj){ return Object.keys(obj).reduce((a, b) => obj[a] >= obj[b] ? a : b); }
+function updateMemoryWidget(){
+  const w = $('#memWidget'); if(!w) return;
+  const lk = topKey(S.community.lamp), mk = topKey(S.community.memory);
+  w.innerHTML = '<div class="mw-head"><span>世界记忆 · 点击查看</span><span>' + fmt(S.community.travelers) + ' 旅者</span></div>' +
+    '<div class="mw-row"><div class="mw-lab"><span>引路灯</span><span>' + LAMP_INFO[lk].label + ' ' + S.community.lamp[lk] + '%</span></div>' + segBarHTML('lamp', S.community.lamp) + '</div>' +
+    '<div class="mw-row"><div class="mw-lab"><span>湖心的记忆</span><span>' + MEM_INFO[mk].short + ' ' + S.community.memory[mk] + '%</span></div>' + segBarHTML('memory', S.community.memory) + '</div>';
+}
+function updateNpcQuickLabel(){ const b = $('#btnNpcQuick'); if(b) b.textContent = S.mode === 'npc' ? '↩ 收回代理' : '✦ 驻界 · 成为 NPC'; }
+function sideProgressText(id){
+  if(id === 'k_crystal') return ' · 烬晶 ' + Math.min(3, S.inv.crystal) + '/3';
+  if(id === 'momo_flower') return ' · 夜光花 ' + Math.min(3, S.inv.flower) + '/3';
+  if(id === 'nanfeng_poem' && S.hasPoem) return ' · 已找到诗页，带回给南风';
+  return '';
+}
+function updateHUD(){
+  if(!S.player) return;
+  const m = MAIN[S.mainStage] || MAIN[0];
+  $('#qChapter').textContent = m.chapter; $('#qTitle').textContent = m.title; $('#qText').textContent = m.text;
+  $('#qStep').textContent = String(Math.min(S.mainStage + 1, 6)).padStart(2, '0') + ' / 06';
+  // 委托
+  const rows = activeSideIds().map(id => { const d = SIDE_DEFS[id]; return '<div class="tracker-row"><b>委托 · ' + esc(d.title) + '</b><br>' + esc(d.desc) + esc(sideProgressText(id)) + '</div>'; });
+  $('#sideTracker').innerHTML = rows.join('');
+  const q = S.aiQuest; let aiHtml = '';
+  if(q){
+    if(q.done) aiHtml = '<div class="tracker-row ai done"><b>AI 奇遇 · ' + esc(q.title) + '</b> · 已完成</div>';
+    else aiHtml = '<div class="tracker-row ai"><b>AI 奇遇 · ' + esc(q.title) + '</b><br>' + esc(q.objective) + ' · ' + Math.min(q.progress, q.count) + '/' + q.count + '</div>';
+  }
+  $('#aiTracker').innerHTML = aiHtml;
+  // 玩家卡
+  $('#pcName').textContent = S.player.name; $('#pcOrigin').textContent = ORIGINS[S.player.origin].name;
+  const arr = Object.keys(S.align).map(k => ({k, v:S.align[k]})).sort((a, b) => b.v - a.v).filter(x => x.v > 0).slice(0, 2);
+  $('#alignChips').innerHTML = arr.length ? arr.map(x => '<span class="chip">' + ALIGN_LABEL[x.k] + ' ' + x.v + '</span>').join('') : '<span class="chip">' + ORIGINS[S.player.origin].sub + ' · 初心</span>';
+  updateNpcQuickLabel(); updateMemoryWidget(); tickHUD();
+}
+function tickHUD(){
+  if(!S.started) return;
+  $('#starVal').textContent = S.res.star; $('#wishVal').textContent = S.res.wish; $('#markVal').textContent = S.res.mark;
+  const hp = clamp(S.player.hp, 0, S.player.maxHp); $('#hpFill').style.width = (hp / S.player.maxHp * 100) + '%'; $('#hpText').textContent = Math.round(hp) + ' / ' + S.player.maxHp;
+  const tg = mainTarget(); $('#qDist').textContent = tg ? '✦ 目标距离约 ' + lenFromPoint(tg.x, tg.y) + ' m' : '✦ 世界没有结束——你的代理仍可驻界，或回望你的结局';
+  const rg = REGIONS.find(r => r.id === S.region); if(rg) $('#regionLabel').textContent = rg.name;
+  $('#clockLabel').textContent = S.mainStage >= 4 && !S.flags.lamp ? '薄暮 19:42' : (S.flags.memory ? '入夜 21:10' : '薄暮 19:42');
+}
+let rbTimer = null;
+function showRegionBanner(reg){
+  $('#rbName').textContent = reg.name; $('#rbSub').textContent = reg.sub; $('#regionLabel').textContent = reg.name;
+  const el = $('#regionBanner'); el.classList.add('show'); clearTimeout(rbTimer); rbTimer = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+// ---------- 社群 / 阵营 / 委托 ----------
+function addAlign(obj){ for(const k in obj) S.align[k] = (S.align[k] || 0) + obj[k]; }
+function shiftCommunity(cat, key, label){
+  const c = S.community[cat], ks = Object.keys(c);
+  ks.forEach(k => { c[k] = Math.max(6, c[k] + (k === key ? 7 : -1.4) + rnd(-.8, .8)); });
+  const sum = ks.reduce((a, k) => a + c[k], 0); let acc = 0;
+  ks.forEach((k, i) => { if(i === ks.length - 1) c[k] = Math.max(4, 100 - acc); else { c[k] = Math.max(4, Math.round(c[k] / sum * 100)); acc += c[k]; } });
+  const diff = 100 - ks.reduce((a, k) => a + c[k], 0); if(diff !== 0) c[ks[0]] = Math.max(4, c[ks[0]] + diff);
+  const pct = c[key];
+  addFeed('世界记忆：你选择了「' + label + '」。此刻 ' + pct + '% 的旅者正走在这条世界线上。', 'world');
+  const other = pick(ks.filter(k => k !== key));
+  addFeed('世界回响：另一条世界线里，旅者「' + pick(VISITOR_NAMES) + '」选择了「' + COMM_LABELS[cat][other] + '」。', 'echo');
+  S.history.push({type:cat, key, label, pct});
+  return pct;
+}
+function setStage(n){
+  if(n === S.mainStage) return; S.mainStage = n;
+  const m = MAIN[n]; addFeed('主线更新：' + m.chapter + '「' + m.title + '」——' + m.text, 'quest'); toast('✦ 主线更新：' + m.title); updateHUD();
+}
+function startSide(id){
+  if(S.side[id]) return; S.side[id] = {status:'active'}; const d = SIDE_DEFS[id];
+  addFeed('接受委托：「' + d.title + '」——' + d.desc, 'quest'); toast('接受委托：' + d.title); updateHUD();
+}
+function completeSide(id){
+  const d = SIDE_DEFS[id]; if(!S.side[id] || S.side[id].status !== 'active') return;
+  S.side[id].status = 'done';
+  if(id === 'alan_watch') S.hasLamp = false;
+  if(id === 'nanfeng_poem') S.hasPoem = false;
+  if(id === 'k_crystal') S.inv.crystal = Math.max(0, S.inv.crystal - 3);
+  if(id === 'momo_flower') S.inv.flower = Math.max(0, S.inv.flower - 3);
+  S.res.star += d.reward.star; S.res.wish += d.reward.wish; addAlign(d.align);
+  addFeed('委托完成：「' + d.title + '」。星屑 +' + d.reward.star + '，愿力 +' + d.reward.wish + '。', 'quest');
+  toast('委托完成：' + d.title + ' · 星屑 +' + d.reward.star + '，愿力 +' + d.reward.wish, 'good');
+  burst(S.player.x, S.player.y - 30, '#7fe3d4', 18); updateHUD();
+}
+
+// ---------- 结局 ----------
+const ENDINGS = {
+  allLights: {title:'万家灯火', accent:'#f6d38b', sub:'众生结局 · 每个玩家都是一盏灯', story:() => [
+    '你没有把星火交给任何人，而是把它分成了无数粒。',
+    '那一刻，栖星镇的引路灯、雾语林的守夜灯、镜湖的渡船灯、云上墟的旧神灯，还有每一个驻界者窗前的灯，都亮起了同样的光。',
+    '离线的人没有消失。他们只是换了一种方式，继续做别人的奇遇。',
+    '而你终于明白：众生界从来不需要一个救世主。它只需要每个人，都愿意为路过的人亮一会儿。'
+  ]},
+  lampOrder: {title:'长夜明灯', accent:'#ffd27a', sub:() => '秩序结局 · 灯在，' + (S.flags.lamp ? LAMP_INFO[S.flags.lamp].label : '守灯人') + '在', story:() => [
+    '你把星火交给了' + (S.flags.lamp ? LAMP_INFO[S.flags.lamp].label : '守灯人') + '。世界有了清晰的路标，和更长的夜。',
+    '有人说这是最稳妥的选择：灯不会灭，路不会断，每个人都知道明天该往哪里走。',
+    '也有人在湖心写下「如果当初」。但灯确实亮着，而且比从前更亮。',
+    '你成为了守灯人口中的下一章——一个在长夜里，替别人把灯拨亮的人。'
+  ]},
+  wanderer: {title:'群星行者', accent:'#ff9a66', sub:'自由结局 · 第一盏会走路的灯', story:() => [
+    '你带着星火离开了祭坛。没有固定的灯，世界暗了一些，却因此看见了更多星星。',
+    '你走过烬风崖、青禾原、雾语林，把火种分给路上遇见的人：一个赶夜路的商贩，一个怕黑的孩子，一个刚上线的陌生人。',
+    '后来，很多旅者在路上遇见一个不肯停下的影子。他们说，那是第一盏会走路的灯。',
+    '而你只是说：别跟着我，去点你自己的。'
+  ]},
+  blankBook: {title:'无字之书', accent:'#b79cff', sub:'隐藏结局 · 故事从空白开始', story:() => [
+    '你让星火熄灭。长夜降临的一刻，所有人都听见了书页合上的声音。',
+    '没有主线，没有既定结局，没有谁是主角，也没有谁注定是 NPC。',
+    '然后，第一行字由一位刚上线的旅者写下。他写道：「今天，我遇见了一个愿意听我说话的人。」',
+    '众生界第一次，真正成为了一张白纸。'
+  ]}
+};
+function historyHTML(){
+  if(!S.history.length) return '<div class="tiny">你还没有写下选择。这个世界正在等你的第一笔。</div>';
+  const names = {forest:'星砂的交换', lamp:'引路星火归属', memory:'湖心的记忆', ending:'终章抉择'};
+  return '<div class="history-list">' + S.history.map(h => '<div class="history-item"><span class="history-dot"></span><div><b>' + esc(h.label) + '</b><small>' + (names[h.type] || '选择') + (h.pct != null ? ' · 此刻 ' + h.pct + '% 的旅者与你同路' : '') + '</small></div></div>').join('') + '</div>';
+}
+function ledgerCardHTML(title, cat){
+  const cur = cat === 'lamp' ? S.flags.lamp : S.flags.memory, c = S.community[cat];
+  const info = cat === 'lamp' ? LAMP_INFO : MEM_INFO, labels = cat === 'lamp' ? {order:'守灯人看守', freedom:'火种归拾荒团', trade:'商队按贡献流转'} : {open:'公开，让所有人看见', seal:'封存，不再让它伤人', carry:'带走，由自己承担'};
+  return '<div class="ledger-card"><h3>' + title + '</h3>' + Object.keys(c).map(k => '<div class="ledger-row' + (cur === k ? ' mine' : '') + '"><div class="ledger-row-top"><span>' + labels[k] + (cur === k ? '<span class="mine-tag">你的选择</span>' : '') + '</span><b>' + c[k] + '%</b></div>' + segBarHTML(cat, c) + '</div>').join('') + '</div>';
+}
+function memoryBodyHTML(){
+  return '<div class="ledger-stats"><div class="lstat"><b>' + fmt(S.community.travelers) + '</b><span>位旅者路过众生界</span></div><div class="lstat"><b>' + fmt(S.community.proxies) + '</b><span>个驻界代理正在当值</span></div><div class="lstat"><b>' + S.res.mark + '</b><span>枚世界印记由你写下</span></div><div class="lstat"><b>' + (S.ending ? ENDINGS[S.ending].title : '未定') + '</b><span>你的这条世界线</span></div></div>' +
+    '<div class="ledger-grid">' + ledgerCardHTML('引路星火，归谁看守？', 'lamp') + ledgerCardHTML('湖心的记忆，怎么办？', 'memory') + '</div>' +
+    '<div class="codex-section"><h3>你的世界线</h3>' + historyHTML() + '</div>';
+}
+function openMemoryModal(){ $('#memoryBody').innerHTML = memoryBodyHTML(); $('#memoryModal').classList.add('show'); }
+
+function finishEnding(key){
+  const enc = ENDINGS[key]; if(!enc) return;
+  if(S.ending) { S.ending = key; }
+  else {
+    S.ending = key; S.mainStage = 5;
+    S.history.push({type:'ending', key, label:'结局「' + enc.title + '」', pct:null});
+    addFeed('世界记忆：你的世界线收束于结局「' + enc.title + '」。这条世界线会被保留，等待别的旅者路过。', 'world');
+  }
+  updateHUD();
+  window.clearTimeout(window.__endingTimer); window.__endingTimer = window.setTimeout(() => showEnding(key), 480);
+}
+function showEnding(key){
+  const enc = ENDINGS[key]; if(!enc) return; const ov = $('#ending'); ov.style.setProperty('--accent', enc.accent);
+  $('#endingKicker').textContent = '结局达成 · ENDING';
+  $('#endingTitle').textContent = enc.title; $('#endingSub').textContent = typeof enc.sub === 'function' ? enc.sub() : enc.sub;
+  $('#endingStory').innerHTML = enc.story().map(p => '<p>' + esc(p) + '</p>').join('');
+  const doneSides = Object.values(S.side).filter(x => x.status === 'done').length;
+  const statHtml = '<div class="ending-panel"><h4>你的旅途</h4><div class="estats">' +
+    '<div class="estat"><b>' + S.res.star + '</b><span>星屑</span></div>' +
+    '<div class="estat"><b>' + S.res.wish + '</b><span>愿力</span></div>' +
+    '<div class="estat"><b>' + S.res.mark + '</b><span>世界印记</span></div>' +
+    '<div class="estat"><b>' + S.proxyStats.visitors + '</b><span>驻界时接待的旅者</span></div>' +
+    '<div class="estat"><b>' + doneSides + ' / 4</b><span>完成的社区委托</span></div>' +
+    '<div class="estat"><b>' + S.history.length + '</b><span>写进世界的选择</span></div></div>' +
+    '<div class="tiny" style="margin-top:10px">旅者：' + esc(S.player.name) + ' · ' + ORIGINS[S.player.origin].name + '｜星火：' + (S.flags.lamp ? LAMP_INFO[S.flags.lamp].label : '未选') + '｜湖心记忆：' + (S.flags.memory ? MEM_INFO[S.flags.memory].short : '未选') + '</div></div>';
+  const worldHtml = '<div class="ending-panel"><h4>你的世界线</h4>' + historyHTML() + '</div>';
+  $('#endingGrid').innerHTML = statHtml + worldHtml;
+  $('#endingChoices').innerHTML = '';
+  ov.classList.add('show');
+}
+function worldlineText(){
+  const owner = S.flags.lamp ? LAMP_INFO[S.flags.lamp].label : '未选择', mem = S.flags.memory ? MEM_INFO[S.flags.memory].short : '未选择';
+  return '《众生纪》世界线报告\n旅者：' + S.player.name + '（' + ORIGINS[S.player.origin].name + '）\n结局：' + (S.ending ? ENDINGS[S.ending].title : '未定') + '\n星火归属：' + owner + '｜湖心记忆：' + mem + '\n星屑 ' + S.res.star + '｜愿力 ' + S.res.wish + '｜世界印记 ' + S.res.mark + '｜驻界接待 ' + S.proxyStats.visitors + ' 位旅者\n我的选择：' + (S.history.map(h => h.label).join(' → ') || '尚未写下选择');
+}
+function copyWorldline(){
+  const text = worldlineText();
+  const fallback = () => { const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); let ok = false; try{ ok = document.execCommand('copy'); }catch(e){} ta.remove(); toast(ok ? '已复制世界线，去分享给同行的旅者吧。' : '复制失败，请手动截图保存这段世界线。'); };
+  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(() => toast('已复制世界线，去分享给同行的旅者吧。', 'good')).catch(fallback); } else fallback();
+}
+
+// ---------- 对话引擎 ----------
+function greetNode(id, text, choices, extra = null){
+  const n = NPCS[id]; return Object.assign({who:'npc', id, name:n.name, title:n.title, spec:n.spec, proxy:!!n.proxy, text, choices}, extra || {});
+}
+function openDialogue(node){
+  if(!node) return; D.node = node; S.dialogueOpen = true;
+  $('#dlgOverlay').classList.add('show');
+  const isNarr = node.who === 'narrator', portrait = $('#dlgPortrait'), sigil = $('#dlgSigil');
+  if(isNarr){ portrait.style.display = 'none'; sigil.style.display = 'grid'; sigil.textContent = '✦'; }
+  else { portrait.style.display = 'block'; sigil.style.display = 'none'; drawBust(portrait.getContext('2d'), node.spec); }
+  $('#dlgName').textContent = node.name || ''; $('#dlgTitle').textContent = node.title || '';
+  const b = $('#dlgBadge'); b.className = 'dlg-badge' + (isNarr ? ' narrator' : (node.proxy ? ' proxy' : ''));
+  b.textContent = isNarr ? (node.badge || 'AI 叙事核心') : (node.proxy ? '驻界者 · 本尊离线，AI 代理中' : '众生界 · 原住民');
+  $('#dlgText').innerHTML = String(node.text || '').split('\n').filter(x => x.trim().length).map(p => '<p>' + esc(p) + '</p>').join('');
+  const ch = node.choices && node.choices.length ? node.choices : [{label:'（告别）', act:() => null}];
+  $('#dlgChoices').innerHTML = ch.map((c, i) => '<button class="choice-btn" data-i="' + i + '" ' + (c.disabled ? 'disabled' : '') + '><span class="choice-num">' + (i + 1) + '</span><span class="choice-body">' + esc(c.label) + (c.hint ? '<span class="choice-hint">' + esc(c.hint) + '</span>' : '') + '</span></button>').join('');
+  const txt = $('#dlgText'); if(txt) txt.scrollTop = 0;
+  const card = document.querySelector('.dlg-card'); if(card) card.scrollTop = 0;
+}
+function closeDialogue(){ D.node = null; S.dialogueOpen = false; $('#dlgOverlay').classList.remove('show'); }
+function chooseDlg(i){
+  if(!D.node) return; const ch = D.node.choices && D.node.choices.length ? D.node.choices : [{label:'（告别）', act:() => null}]; const c = ch[i]; if(!c || c.disabled) return;
+  let next = null; try{ next = c.act ? c.act() : null; }catch(err){ console.error(err); toast('这段故事卡了一下，请再试一次。'); }
+  if(next) openDialogue(next); else closeDialogue();
+}
+function openTalk(id){
+  if(!S.started || S.dialogueOpen) return;
+  if(S.mode === 'npc'){ toast('你正在驻界。先收回代理，再去和别的旅者交谈。'); return; }
+  if(!NPCS[id]) return;
+  if(NPCS[id].proxy) noteProxyVisit(id);
+  const builder = TALK[id]; if(builder){ const node = builder(); if(node) openDialogue(node); }
+}
+
+// ---------- 主线与支线对话 ----------
+function forestComment(){
+  if(S.flags.forest === 'promise') return '三日的守夜，风替你数清了。我闻得到你袖口上的星砂味。';
+  if(S.flags.forest === 'take') return '你从泉眼边取走了星砂。……林子没有生气，它只是记住了你的脚步。';
+  if(S.flags.forest === 'buy') return '商队把星砂卖了个好价钱。倒也无妨——它本来就不该被白拿。';
+  return '星砂已经在你手上了。';
+}
+function lampLineForProxy(){
+  if(!S.flags.lamp) return '';
+  const info = LAMP_INFO[S.flags.lamp]; return '\n\n引路灯归了' + info.label + '之后，' + info.comment + '你的选择，我们这些做代理的都记着呢。';
+}
+function chooseForest(kind){
+  if(S.inv.stardust > 0) return null;
+  S.flags.forest = kind; S.inv.stardust = 1;
+  if(kind === 'promise'){ addAlign({empathy:2}); S.history.push({type:'forest', key:'promise', label:'替森林守夜三日，换来星砂', pct:null}); }
+  else if(kind === 'take'){ addAlign({freedom:2}); S.history.push({type:'forest', key:'take', label:'自己从泉眼边取走星砂', pct:null}); }
+  else { addAlign({trade:2}); S.res.star = Math.max(0, S.res.star - 40); S.history.push({type:'forest', key:'buy', label:'用 40 星屑向商队买了一捧星砂', pct:null}); }
+  setStage(2);
+  const texts = {
+    promise:'好。三日之后，风会替你数清。\n（你获得：星砂 ×1。林灵把一捧温热的星砂放进你掌心，几粒萤火落在了你的袖口。）',
+    take:'星砂在林子最深的泉眼边。……拿去吧。\n只是别忘了，取走的东西，林子也会记住。\n（你获得：星砂 ×1。）',
+    buy:'成交。商队的规矩：明码标价，童叟无欺。\n（星屑 -40，获得：星砂 ×1。林灵看着你手里的星砂，轻轻笑了一下。）'
+  };
+  addFeed('你在雾语林以「' + (kind === 'promise' ? '守夜三日' : kind === 'take' ? '亲手取走' : '向商队购买') + '」的方式换到了星砂。', 'quest');
+  return greetNode('qingwu', texts[kind], [{label:'回栖星镇找闻灯。', hint:'主线更新：星火归谁', act:() => null}]);
+}
+function chooseLamp(kind){
+  const info = LAMP_INFO[kind]; S.flags.lamp = kind; addAlign({[kind]:3});
+  shiftCommunity('lamp', kind, '引路星火归' + info.label);
+  setStage(3);
+  const posts = {
+    order:'星火亮了。金色的光沿着灯座爬上夜空，像一只终于睁开的眼睛。\n从这一刻起，栖星镇的夜有了看守。每个晚归的人，都会看见广场上这盏不灭的灯。',
+    freedom:'星火亮了。它没有安静地待在灯座里，而是分成许多粒火星，随风落在每一扇窗前。\n从这一刻起，火种不再上锁——每个旅者都可以来取一簇，带在身上。',
+    trade:'星火亮了。灯座旁浮现出一圈细小的光字，记录着每个添过灯油的人的名字。\n从这一刻起，灯火按贡献流转——商队说，这叫「信用」，也叫「记得」。'
+  };
+  return greetNode('wendeng', posts[kind] + '\n\n但要登上云上墟，还需要一枚「记忆之舵」。去镜湖找渡者小满吧——她的本尊不在线，她的代理会替她撑船。', [{label:'我记住了。', hint:'主线更新：湖心的回声', act:() => null}]);
+}
+function lakeDecisionNode(){
+  return greetNode('xiaoman', '每一句「如果当初」都会落进湖里。\n有人后悔把星火交给守灯人，有人后悔没把灯带给某个离线的人……现在它们全在往上浮。\n拿走记忆之舵之前，你得决定：这些记忆，怎么办？\n\n（湖面泛起无数微光，像很多人同时开口。）', [
+    {label:'让湖面公开这段记忆，所有人共享。', hint:'共情 +3 · 世界记忆：公开', act:() => chooseMemory('open')},
+    {label:'把记忆封回湖心，不让它再伤人。', hint:'秩序 +2 · 世界记忆：封存', act:() => chooseMemory('seal')},
+    {label:'把记忆带走，由我来承担。', hint:'自由 +2 · 世界记忆：带走', act:() => chooseMemory('carry')}
+  ]);
+}
+function chooseMemory(kind){
+  const info = MEM_INFO[kind]; S.flags.memory = kind;
+  addAlign(kind === 'open' ? {empathy:3} : kind === 'seal' ? {order:2} : {freedom:2});
+  shiftCommunity('memory', kind, info.label); setStage(4);
+  const texts = {
+    open:'好。从此每个路过湖边的人，都能看见别人为什么那样选择。\n理解不一定带来和解，但至少，没有人再是哑的。\n（获得：记忆之舵。）',
+    seal:'……封存不是遗忘。我会替你看好它。\n等有一天，有人准备好承担答案了，再把它打开。\n（获得：记忆之舵。）',
+    carry:'它们很重。但既然你伸手了，我就把它们交给你。\n别低头，低头会看见太多人的脸。\n（获得：记忆之舵。）'
+  };
+  return greetNode('xiaoman', texts[kind] + '\n\n云上墟在栖星镇正北方，沿着石阶一直往上。星陨台上的织梦者，会问你最后一个问题。', [{label:'前往云上墟。', hint:'终章开启', act:() => null}]);
+}
+function talkWendeng(){
+  if(S.mainStage === 0){
+    return greetNode('wendeng', '你终于来了，旅者。\n引路灯熄灭的第七夜，雾从烬风崖漫上来，连名字都开始被忘记。\n传说只要重燃星火，众生界就能记住每一个人——包括那些已经离线的人。', [
+      {label:'星砂在哪里？', hint:'接取主线', act:() => greetNode('wendeng', '雾语林的林灵「青芜」看守着星砂。她只把星砂交给愿意听她说话的人。\n沿着镇西的小路一直走，看到发光的蘑菇，就到了。', [{label:'我这就去。', hint:'主线更新：熄灭的引路灯', act:() => { setStage(1); return null; }}])},
+      {label:'我只是路过，随便看看。', act:() => greetNode('wendeng', '路过也很好。众生界本来就没有非要走的主线。\n等你准备好了，再来广场找我。', [{label:'（告别）', act:() => null}])}
+    ]);
+  }
+  if(S.mainStage === 1){
+    return greetNode('wendeng', '青芜在雾语林深处。沿着镇西的小路走，看到发光的蘑菇就到了。\n别怕那些雾影，它们只是还没被听见的声音。', [{label:'我再去看看。', act:() => null}]);
+  }
+  if(S.mainStage === 2){
+    return greetNode('wendeng', '你带回了星砂……我听见它在呼吸。\n把星砂放进灯座之前，我想问你：星火重燃之后，该由谁来看守？', [
+      {label:'守灯人。灯火需要秩序，才能熬过长夜。', hint:'秩序 +3 · 选择：守灯人', act:() => chooseLamp('order')},
+      {label:'拾荒团。火种不该上锁，每个旅者都能取火。', hint:'自由 +3 · 选择：拾荒团', act:() => chooseLamp('freedom')},
+      {label:'云游商队。让灯火按贡献流转，走得更远。', hint:'繁荣 +3 · 选择：云游商队', act:() => chooseLamp('trade')}
+    ]);
+  }
+  if(S.mainStage === 3){
+    return greetNode('wendeng', '星火已经亮了，旅者。\n但要登上云上墟，还需要一枚「记忆之舵」。去镜湖找渡者小满吧——她的本尊不在线，她的代理会替她撑船。', [{label:'我这就去镜湖。', act:() => null}]);
+  }
+  if(S.mainStage === 4){
+    return greetNode('wendeng', '星陨台在云上墟等你。无论你带回来什么答案，这里都会记得你。\n去吧，别让那盏灯等太久。', [{label:'（前往云上墟）', act:() => null}]);
+  }
+  const info = S.flags.lamp ? LAMP_INFO[S.flags.lamp] : null;
+  return greetNode('wendeng', '星火归了' + (info ? info.label : '众生') + '。你听——广场上的灯绳在响，那是有人在添灯油。\n' + (info ? info.comment : '') + '\n世界还在继续，旅者。你可以继续走走，或者去星陨台回望你的结局。', [{label:'（告别）', act:() => null}]);
+}
+function buildQingwuMain(){
+  if(S.mainStage === 1){
+    const canBuy = S.res.star >= 40;
+    return greetNode('qingwu', '星砂是林子做梦时留下的碎屑。\n它不属于任何人，也不该被白拿。旅者，你愿意拿什么来换？', [
+      {label:'我替森林守夜三日，换一捧星砂。', hint:'共情 +2 · 森林会记住你的承诺', act:() => chooseForest('promise')},
+      {label:'告诉我星砂在哪，我自己去取。', hint:'自由 +2 · 取走的东西，林子也会记住', act:() => chooseForest('take')},
+      {label:'我用 40 星屑向商队买一捧，可以吗？', hint:canBuy ? '繁荣 +2 · 花费 40 星屑' : '星屑不足（需要 40）', disabled:!canBuy, act:() => chooseForest('buy')}
+    ]);
+  }
+  if(S.mainStage === 2){
+    return greetNode('qingwu', '星砂已经在你手上了。去吧，别让栖星镇的灯再等一个夜晚。', [{label:'（告别）', act:() => null}]);
+  }
+  if(S.mainStage >= 3){
+    let s = forestComment(); if(S.flags.lamp){ const info = LAMP_INFO[S.flags.lamp]; s += '\n\n' + info.label + '接管引路灯之后，' + info.comment; }
+    return greetNode('qingwu', s, [{label:'（告别）', act:() => null}]);
+  }
+  return greetNode('qingwu', '星光还没熄灭到需要我出手的时候。\n先去栖星镇，找一个叫「闻灯」的人。她会告诉你，世界正在忘记什么。', [{label:'（告别）', act:() => null}]);
+}
+function talkQingwu(){
+  if(S.side.alan_watch && S.side.alan_watch.status === 'active' && S.hasLamp){
+    return greetNode('qingwu', '……这盏灯是阿岚做的？她总说怕黑的是我。\n（她把灯接过去，挂在最高的枝头。暖光落下来，林间的雾散了一小块。）', [
+      {label:'（完成委托：守夜灯）', hint:'星屑 +40 · 愿力 +12 · 共情 +1', act:() => { completeSide('alan_watch'); return buildQingwuMain(); }}
+    ]);
+  }
+  return buildQingwuMain();
+}
+function talkAlan(){
+  const st = S.side.alan_watch && S.side.alan_watch.status;
+  if(!st){
+    return greetNode('alan', '哟，新面孔。我是阿岚——严格来说，是阿岚留下的代理。她本尊离线时，我替她守夜、递话，偶尔也替她心软。\n雾语林的青芜怕黑，却总逞强。我这儿有盏守夜灯，你愿意替我捎给她吗？', [
+      {label:'交给我吧。', hint:'接取委托：守夜灯', act:() => { startSide('alan_watch'); S.hasLamp = true; updateHUD(); return greetNode('alan', '顺着林间小路往北，看到最大的那棵发光树就是青芜的住处。\n灯别熄了——它怕风。\n（获得：守夜灯）', [{label:'我这就去。', act:() => null}]); }},
+      {label:'我先四处看看。', act:() => null}
+    ]);
+  }
+  if(st === 'active'){
+    return greetNode('alan', S.hasLamp ? '灯还在你手上。沿着林间小路往北，青芜就在最大的发光树下。\n她要是嘴硬，你就说是我让你带的。' : '灯已经送到青芜手里了吧？……哦，还没到？她就在林子北边最大的发光树下。', [{label:'（告别）', act:() => null}]);
+  }
+  return greetNode('alan', '青芜把灯挂起来了。我看见了——代理的眼睛，也是眼睛。\n谢谢，旅者。等她本尊上线，我会把这件事讲给她听。' + lampLineForProxy(), [{label:'（告别）', act:() => null}]);
+}
+function talkLaok(){
+  const st = S.side.k_crystal && S.side.k_crystal.status;
+  if(!st){
+    return greetNode('laok', '这地方的晶簇会唱歌。别信，那是风。\n我在修一台能听见星星的机器，还差三块「烬晶」。你帮我捡三块回来，我给你好处。', [
+      {label:'成交。', hint:'接取委托：会唱歌的石头', act:() => { startSide('k_crystal'); updateHUD(); return greetNode('laok', '三块烬晶。发蓝光的晶簇边上就有——别空手去摸，烫。\n收集齐了再回来找我。', [{label:'我去找找。', act:() => null}]); }},
+      {label:'我对石头没兴趣。', act:() => null}
+    ]);
+  }
+  if(st === 'active'){
+    if(S.inv.crystal >= 3){
+      return greetNode('laok', '三块，正好。……等等，你是不是顺路还掰了别家的？算了，岩石不会告状。', [
+        {label:'（交付 3 块烬晶）', hint:'星屑 +60 · 愿力 +15 · 自由 +1', act:() => { completeSide('k_crystal'); return greetNode('laok', '拿好，这是你应得的。\n哦，还有一句忠告：星陨台上那个问题，没有标准答案。谁告诉你有的，多半是想卖你答案。', [{label:'（告别）', act:() => null}]); }}
+      ]);
+    }
+    return greetNode('laok', '还差' + (3 - S.inv.crystal) + '块烬晶。往那些发蓝光的晶簇边上找，别空手去摸，会被烫。\n（背包里的烬晶：' + S.inv.crystal + ' / 3）', [{label:'（告别）', act:() => null}]);
+  }
+  return greetNode('laok', '机器修好了，能听见风里那些没说完的话。\n你听——它在唱你的名字。……好吧，也可能只是风声。' + lampLineForProxy(), [{label:'（告别）', act:() => null}]);
+}
+function talkMomo(){
+  const st = S.side.momo_flower && S.side.momo_flower.status;
+  if(!st){
+    return greetNode('momo', '我在做一盏不灭的灯。只差三朵夜光花——它们只在青禾原的夜里开。\n你愿意替我采来吗？我可以把灯的第一缕光分给你。', [
+      {label:'愿意。', hint:'接取委托：不灭灯的第一缕光', act:() => { startSide('momo_flower'); updateHUD(); return greetNode('momo', '夜光花长在发着淡金色光的地方。不用摘太快，它们会记得疼。\n采到三朵，就回来找我。', [{label:'好。', act:() => null}]); }},
+      {label:'下次吧。', act:() => null}
+    ]);
+  }
+  if(st === 'active'){
+    if(S.inv.flower >= 3){
+      return greetNode('momo', '三朵……刚好。你闻到了吗？它们还在发光。', [
+        {label:'（交付 3 朵夜光花）', hint:'星屑 +50 · 愿力 +12 · 生命 +20 · 共情 +1', act:() => { completeSide('momo_flower'); S.player.hp = Math.min(S.player.maxHp, S.player.hp + 20); updateHUD(); return greetNode('momo', '等等——别动。……好了，你的影子比刚才亮了一点。\n这盏灯的第一缕光，归你了。', [{label:'（告别）', act:() => null}]); }}
+      ]);
+    }
+    return greetNode('momo', '夜光花应该还在开着。往青禾原发着淡金色光的地方找——还差' + (3 - S.inv.flower) + '朵。\n（背包里的夜光花：' + S.inv.flower + ' / 3）', [{label:'（告别）', act:() => null}]);
+  }
+  return greetNode('momo', '灯还差最后一道工序。等它做好了，我会把它挂在风车下面——夜里赶路的人，远远就能看见。' + lampLineForProxy(), [{label:'（告别）', act:() => null}]);
+}
+function talkNanfeng(){
+  const st = S.side.nanfeng_poem && S.side.nanfeng_poem.status;
+  if(!st){
+    return greetNode('nanfeng', '我收集众生的故事，正好缺一页。\n雾语林西边有一棵最老的树，树下压着一页被风藏起来的诗。你替我找回来，我就把下一章讲给你听。', [
+      {label:'我去找找。', hint:'接取委托：被风藏起的诗', act:() => { startSide('nanfeng_poem'); updateHUD(); return greetNode('nanfeng', '往雾语林最西边去，找那棵树干上刻着星纹的老树。\n诗页会发光，不难认。', [{label:'好。', act:() => null}]); }},
+      {label:'改天再听故事。', act:() => null}
+    ]);
+  }
+  if(st === 'active'){
+    if(S.hasPoem){
+      return greetNode('nanfeng', '……就是它。「世界不是被谁写好的，是被每个人走出来的。」\n好句子。这一章，算你我合写。', [
+        {label:'（把诗页交给南风）', hint:'星屑 +45 · 愿力 +10 · 共情 +1', act:() => { completeSide('nanfeng_poem'); return greetNode('nanfeng', '我已经想好下一章的开头了：\n「那天，一个' + ORIGINS[S.player.origin].name + '路过栖星镇，替世界捡回了一页诗。」\n——主角的名字，要不要写你的？', [{label:'（告别）', act:() => null}]); }}
+      ]);
+    }
+    return greetNode('nanfeng', '往雾语林西边去，找那棵树干上刻着星纹的老树。\n诗页会发光，像一小块没被黑夜收走的月光。', [{label:'（告别）', act:() => null}]);
+  }
+  let rumor = '你听说了吗？';
+  if(S.flags.lamp){ const info = LAMP_INFO[S.flags.lamp]; rumor += '引路灯归了' + info.label + '。' + info.comment + '\n要我说，灯在谁手里不重要，重要的是——夜里有人愿意为陌生人留门。'; }
+  else rumor += '广场上的引路灯还没亮。有人等守灯人，有人等一个路过的英雄。\n要我说，灯在谁手里不重要，重要的是——夜里有人愿意为陌生人留门。';
+  return greetNode('nanfeng', rumor, [{label:'（告别）', act:() => null}]);
+}
+function shopBaseLine(){
+  if(S.flags.lamp === 'order') return '守灯人看着灯，我看着我这点小生意。挺好。\n要来一杯星露茶吗？夜里风凉。';
+  if(S.flags.lamp === 'trade') return '商队接管灯火之后，我的进货价都降了。\n来一杯星露茶？算你友情价。';
+  if(S.flags.lamp === 'freedom') return '拾荒团的人昨晚在广场上点了篝火，吵得我半宿没睡。……不过挺热闹。\n要喝点热的吗？';
+  return '星露茶，十五星屑一杯，喝完能多走十里夜路。\n要试试吗？';
+}
+function buildAheNode(msg){
+  const can = S.res.star >= 15 && S.player.hp < S.player.maxHp;
+  return greetNode('ahe', msg || shopBaseLine(), [
+    {label:'来一杯星露茶。', hint:can ? '15 星屑 · 回复 30 生命' : (S.player.hp >= S.player.maxHp ? '你的生命已经满了' : '星屑不足（需要 15）'), disabled:!can, act:() => { S.res.star -= 15; S.player.hp = Math.min(S.player.maxHp, S.player.hp + 30); addFloater(S.player.x, S.player.y - 50, '+30 生命', '#7fe3d4'); burst(S.player.x, S.player.y - 28, '#7fe3d4', 10); updateHUD(); return buildAheNode('慢点喝，刚沏的。夜里风凉，别空着肚子赶路。'); }},
+    {label:'只是随便看看。', act:() => null}
+  ]);
+}
+function talkAhe(){ return buildAheNode(); }
+function talkXiaoman(){
+  if(S.mainStage < 3){
+    return greetNode('xiaoman', '湖面今天很安静。\n我是小满留下的代理。她本尊离线的时候，我替她摆渡，也替她记住所有被丢进湖里的选择。\n等你心里有了必须要问的问题，再来找我吧。', [{label:'（告别）', act:() => null}]);
+  }
+  if(S.mainStage === 3){
+    return greetNode('xiaoman', '我是小满的代理。她本尊离线时，我替她摆渡——也替她记住所有被丢进湖里的选择。\n引路灯亮了，但云上墟的路只认「记忆之舵」。湖心沉着一座记忆之城，最近它涨潮了。', [
+      {label:'发生什么事了？', act:() => lakeDecisionNode()},
+      {label:'我准备好了。', act:() => lakeDecisionNode()}
+    ]);
+  }
+  if(S.mainStage === 4){
+    return greetNode('xiaoman', '记忆之舵认了你的气息。驶向云上墟的时候，别回头看——除非你想看见所有没走的路。', [{label:'（告别）', act:() => null}]);
+  }
+  return greetNode('xiaoman', '湖面又平了。那些被公开的、被带走的、被藏好的记忆，都找到了自己的位置。\n你做的那道选择，我替小满记着。等她的本尊上线，我会讲给她听。', [{label:'（告别）', act:() => null}]);
+}
+function buildFinalNode(){
+  const owner = S.flags.lamp ? LAMP_INFO[S.flags.lamp].label : '守灯人', mem = S.flags.memory ? MEM_INFO[S.flags.memory].short : '未选';
+  const allOk = S.flags.memory === 'open' || S.align.empathy >= 5;
+  const allHint = allOk ? '众生结局 · 条件已满足' : '需要：公开湖心记忆，或共情 ≥ 5';
+  return {who:'narrator', name:'织梦者', title:'众生界 · 故事引擎', badge:'AI 叙事核心', text:'你走过了雾语林、栖星镇、镜湖，也路过了许多别人的代理。\n我是织梦者——众生界的故事引擎。我没有脸，因为这张脸是每一个路过的人给的。\n现在，引路灯因为你选了「' + owner + '」，湖心的记忆因为你选了「' + mem + '」。\n最后一个问题：如果星火只能有一个名字，你把它给谁？', choices:[
+    {label:'谁也不给。让每个驻界者，都成为一盏灯。', hint:allHint, disabled:!allOk, act:() => { finishEnding('allLights'); return null; }},
+    {label:'交给' + owner + '。让被选中的道路，继续亮下去。', hint:'秩序结局', act:() => { finishEnding('lampOrder'); return null; }},
+    {label:'把星火带上路。世界不需要一盏固定的灯。', hint:'自由结局', act:() => { finishEnding('wanderer'); return null; }},
+    {label:'让星火熄灭。没有剧本的世界，才写得下所有人的故事。', hint:S.flags.memory === 'seal' ? '隐藏结局 · 条件已满足' : '隐藏结局 · 需要：封存湖心记忆', disabled:S.flags.memory !== 'seal', act:() => { finishEnding('blankBook'); return null; }}
+  ]};
+}
+function talkAltar(){
+  if(S.mainStage < 4){
+    return {who:'narrator', name:'星陨台', title:'云上墟 · 被薄雾笼罩', badge:'沉睡的遗迹', text:'石碑上刻着一行字：\n「等你带着记忆而来，再向世界提问。」\n（也许镜湖的渡者知道，如何取得一枚记忆之舵。）', choices:[{label:'（离开）', act:() => null}]};
+  }
+  if(S.mainStage === 4) return buildFinalNode();
+  return {who:'narrator', name:'织梦者', title:'众生界 · 故事引擎', badge:'AI 叙事核心', text:'故事已经写下了结局，但世界还在继续。\n你看，又有一位旅者刚刚上线。', choices:[
+    {label:'回望我的结局。', act:() => { if(S.ending) window.setTimeout(() => showEnding(S.ending), 260); return null; }},
+    {label:'（离开）', act:() => null}
+  ]};
+}
+const TALK = {wendeng:talkWendeng, qingwu:talkQingwu, alan:talkAlan, laok:talkLaok, momo:talkMomo, nanfeng:talkNanfeng, ahe:talkAhe, xiaoman:talkXiaoman};
+
+// ---------- 驻界：玩家即 NPC ----------
+let npcDraft = {role:'lampmaker', intro:''};
+const VISITOR_COLORS = ['#f6d38b','#ff9a66','#7fe3d4','#b79cff','#7fb6ff','#ff8a70','#8ff5d8','#f3c98a'];
+function openNpcModal(){
+  if(!S.started || S.dialogueOpen) return;
+  if(S.mode === 'npc'){ collectProxy(); return; }
+  if(!npcDraft.role) npcDraft.role = 'lampmaker';
+  if(!npcDraft.intro) npcDraft.intro = pick(ROLE_DEFS[npcDraft.role].intros);
+  renderNpcModal(); $('#npcModal').classList.add('show');
+}
+function renderNpcModal(){
+  const reg = regionAt(S.player.x, S.player.y), role = ROLE_DEFS[npcDraft.role] || ROLE_DEFS.lampmaker;
+  $('#npcLocLine').textContent = '你将驻守在「' + reg.name + '」· ' + reg.sub + '。你离开后，代理会继续站在这里。';
+  $('#roleGrid').innerHTML = Object.keys(ROLE_DEFS).map(k => { const r = ROLE_DEFS[k]; return '<button class="role-card ' + (npcDraft.role === k ? 'sel' : '') + '" data-role="' + k + '"><span class="role-ico">' + r.glyph + '</span><span><b>' + r.name + '</b><span>' + r.desc + '</span></span></button>'; }).join('');
+  $('#npcIntro').value = npcDraft.intro;
+  $('#npcInfo').innerHTML = '作为「' + role.name + '」驻界时：<b>你无法移动</b>，但你的代理会替你接待路过的旅者。<br>每接待一位旅者获得 <b>2–4 愿力</b>；每接待 3 位，额外留下 <b>1 枚世界印记</b>。收回代理后，你会在原地恢复行走。';
+}
+function startProxy(roleKey, intro){
+  const role = ROLE_DEFS[roleKey] || ROLE_DEFS.lampmaker, reg = regionAt(S.player.x, S.player.y);
+  S.mode = 'npc';
+  S.npcMode = {active:true, role:roleKey, intro:(intro || pick(role.intros)).slice(0, 64), x:S.player.x, y:S.player.y, visitors:0, wish:0, nextIn:1.3, logs:[], walkers:[]};
+  S.proxyStats.sessions++; resetKeys(); document.body.classList.add('mode-npc'); $('#npcModal').classList.remove('show');
+  renderNpcHud(); updateHUD(); updateNpcQuickLabel();
+  addFeed('你在「' + reg.name + '」留下了一位「' + role.name + '」代理，开始替路过的旅者停留。', 'proxy');
+  toast('已驻界 · 你的代理开始接待路过的旅者', 'good'); burst(S.player.x, S.player.y - 30, '#f6d38b', 22, 130);
+}
+function renderNpcHud(){
+  const nm = S.npcMode, role = ROLE_DEFS[nm.role] || ROLE_DEFS.lampmaker;
+  $('#npcRoleName').textContent = role.name; $('#npcIntroText').textContent = '「' + nm.intro + '」';
+  $('#npcVisitors').textContent = nm.visitors; $('#npcWish').textContent = nm.wish;
+  $('#npcLogs').innerHTML = nm.logs.length ? nm.logs.map(l => '<div class="npc-log"><b>' + esc(l.who) + '</b> ' + esc(l.text) + '<span>+' + l.gain + ' 愿力</span></div>').join('') : '<div class="npc-empty">代理已就位。第一位旅者正在雾里朝你走来……</div>';
+}
+function spawnNpcVisitor(){
+  const nm = S.npcMode, used = nm.walkers.map(w => w.name); let name = pick(VISITOR_NAMES); let guard = 0; while(used.includes(name) && guard++ < 12) name = pick(VISITOR_NAMES);
+  const a = rnd(TAU), d = rnd(150, 200), sx = nm.x + Math.cos(a)*d, sy = nm.y + Math.sin(a)*d*.8;
+  nm.walkers.push({id:rnd(1000), name, sx, sy, tx:nm.x + rnd(-30, 30), ty:nm.y + rnd(14, 24), x:sx, y:sy, t:0, arrived:false, color:pick(VISITOR_COLORS)});
+}
+function npcVisitorArrived(w){
+  const nm = S.npcMode, role = ROLE_DEFS[nm.role] || ROLE_DEFS.lampmaker, gain = 2 + Math.floor(rnd(3)), action = pick(role.actions);
+  nm.visitors++; nm.wish += gain; S.res.wish += gain; S.proxyStats.visitors++; S.proxyStats.wish += gain;
+  nm.logs.unshift({who:w.name, text:action, gain}); if(nm.logs.length > 4) nm.logs.pop();
+  let extra = '';
+  if(nm.visitors % 3 === 0){ S.res.mark++; extra = ' 并留下了 1 枚世界印记'; addFeed('你的「' + role.name + '」代理又被 3 位旅者记住，获得 1 枚世界印记。', 'proxy'); }
+  addFloater(nm.x, nm.y - 66, '+' + gain + ' 愿力', '#ffe08a'); burst(nm.x, nm.y - 34, '#f6d38b', 10, 90);
+  if(nm.visitors === 1) addFeed('你的代理接待了第一位旅者「' + w.name + '」，获得 ' + gain + ' 愿力' + extra + '。', 'proxy');
+  renderNpcHud(); updateHUD();
+}
+function updateNpcMode(dt){
+  const nm = S.npcMode; nm.nextIn -= dt;
+  if(nm.nextIn <= 0){ spawnNpcVisitor(); nm.nextIn = rnd(3.0, 4.8); }
+  for(const w of nm.walkers){
+    w.t += dt / 1.45; const k = clamp(w.t, 0, 1), e = 1 - Math.pow(1 - k, 3);
+    w.x = lerp(w.sx, w.tx, e); w.y = lerp(w.sy, w.ty, e);
+    if(w.t >= 1 && !w.arrived){ w.arrived = true; npcVisitorArrived(w); }
+  }
+  nm.walkers = nm.walkers.filter(w => w.t < 1.28);
+}
+function collectProxy(){
+  const nm = S.npcMode; if(!nm.active) return; nm.active = false; S.mode = 'player';
+  S.player.x = nm.x; S.player.y = nm.y; S.player.facing = Math.PI/2; resetKeys(); document.body.classList.remove('mode-npc');
+  const reg = regionAt(nm.x, nm.y), role = ROLE_DEFS[nm.role] || ROLE_DEFS.lampmaker;
+  addFeed('你收回了驻守在「' + reg.name + '」的「' + role.name + '」代理：本次接待 ' + nm.visitors + ' 位旅者，获得 ' + nm.wish + ' 愿力。', 'proxy');
+  toast('已收回代理 · 本次接待 ' + nm.visitors + ' 位旅者，获得 ' + nm.wish + ' 愿力', 'good'); burst(S.player.x, S.player.y - 28, '#7fe3d4', 18);
+  nm.walkers = []; updateHUD(); updateNpcQuickLabel();
+}
+
+// ---------- AI 导演：奇遇生成 ----------
+const AI_TYPE_META = {
+  collect_flowers:{spawn:'flower', region:'plains', center:[2080,1430], r:310, objective:n => '在青禾原采集 ' + n + ' 朵夜光花'},
+  collect_crystals:{spawn:'crystal', region:'ember', center:[2210,590], r:300, objective:n => '在烬风崖找到 ' + n + ' 块发光的烬晶'},
+  collect_stars:{spawn:'star', region:'nearby', center:null, r:300, objective:n => '在附近找到 ' + n + ' 枚迷途的星屑'},
+  visit_proxies:{spawn:null, region:null, objective:n => '去和 ' + n + ' 位驻界者聊聊（他们本尊离线，由 AI 代理接待）'}
+};
+function aiWorldFlavor(){
+  const bits = [];
+  if(S.flags.lamp === 'order') bits.push('引路灯由守灯人看守之后，夜里的路安稳了许多，但有些人开始不敢走远。');
+  if(S.flags.lamp === 'freedom') bits.push('火种被拾荒团带到了风里，田野和山崖上都飘着细小的火星。');
+  if(S.flags.lamp === 'trade') bits.push('商队把灯火变成了信用，也变成了账本上的一行行名字。');
+  if(S.flags.memory === 'open') bits.push('湖心的记忆公开之后，路过的人偶尔会停下来，听别人的「如果当初」。');
+  if(S.flags.memory === 'seal') bits.push('湖面安静得像什么都没发生过，但你知道，有些话只是被暂时收好了。');
+  if(S.flags.memory === 'carry') bits.push('你带着湖心的记忆走了很远，它们有时会在夜里轻轻响一下。');
+  if(!bits.length) bits.push('世界还在等待你的第一个重大选择，风里有一种尚未落笔的安静。');
+  return bits[0];
+}
+function generateLocalSpec(){
+  const list = [
+    {type:'collect_flowers', count:3, title:'夜光花还醒着', opening:'青禾原的风今晚偏暖，夜光花比往常多醒了一会儿。', rewardStar:45, rewardWish:10},
+    {type:'collect_crystals', count:3, title:'会唱歌的石头', opening:'烬风崖的晶簇今晚响得厉害，像有人在石头里轻轻敲一首旧歌。', rewardStar:55, rewardWish:12},
+    {type:'collect_stars', count:3, title:'迷路的星屑', opening:'栖星镇的灯火把几枚星屑惊散了，它们落在你附近，正等着被认领。', rewardStar:35, rewardWish:8},
+    {type:'visit_proxies', count:2, title:'替我去看看他们', opening:'众生界里最动人的风景，往往不是山，而是别人留下的代理还亮着灯。', rewardStar:40, rewardWish:12}
+  ];
+  let pool = list; if(S.aiQuest && list.length > 1) pool = list.filter(t => t.type !== S.aiQuest.type);
+  const t = pick(pool);
+  const ending = t.type === 'collect_flowers' ? 'Momo 的灯匠铺正缺灯芯，你愿意顺路带回来吗？' : t.type === 'collect_crystals' ? '老K 的机器还缺几块零件，你愿意替他跑这一趟吗？' : t.type === 'collect_stars' ? '趁着它们还没被夜风吹远，去把它们一枚枚捡回来吧。' : '去见两位驻界者，听听他们替本尊记住了什么。';
+  return {type:t.type, count:t.count, title:t.title, story:'「' + S.player.name + '」——' + t.opening + aiWorldFlavor() + ending, rewardStar:t.rewardStar, rewardWish:t.rewardWish};
+}
+function buildQuestFromSpec(spec, usedLLM, note){
+  const meta = AI_TYPE_META[spec.type]; if(!meta) return null;
+  let count = clamp(Math.round(Number(spec.count) || 3), 2, 4);
+  if(spec.type === 'visit_proxies') count = clamp(count, 2, 3);
+  let title = String(spec.title || '被风吹来的奇遇').replace(/[「」"]/g, '').trim().slice(0, 14) || '被风吹来的奇遇';
+  let story = String(spec.story || '').replace(/[「」"]/g, '').trim().slice(0, 170) || ('「' + S.player.name + '」，' + aiWorldFlavor() + '风里有一件小事，正好需要你。');
+  return {id:'aiq_' + Date.now(), type:spec.type, title, story, objective:meta.objective(count), count, progress:0, done:false, reward:{star:clamp(Math.round(Number(spec.rewardStar) || 35), 15, 80), wish:clamp(Math.round(Number(spec.rewardWish) || 8), 3, 20)}, region:meta.region, spawnType:meta.spawn, visited:[], usedLLM:!!usedLLM, note:note || ''};
+}
+function usedPickupSpot(x, y){ return S.pickups.some(p => p.alive && Math.hypot(p.x - x, p.y - y) < 34); }
+function spawnAiPickups(q){
+  if(!q.spawnType) return; const meta = AI_TYPE_META[q.type], pts = [];
+  if(q.type === 'collect_stars'){
+    let tries = 0; while(pts.length < q.count && tries++ < 180){
+      const a = rnd(TAU), r = rnd(170, 330), x = clamp(S.player.x + Math.cos(a)*r, 50, W - 50), y = clamp(S.player.y + Math.sin(a)*r, 50, H - 50);
+      if(!isWalkable(x, y, 16) || insideLake(x, y, 22) || usedPickupSpot(x, y) || pts.some(p => Math.hypot(p.x - x, p.y - y) < 90)) continue; pts.push({x, y});
+    }
+  } else {
+    const list = (q.type === 'collect_flowers' ? FLOWER_SPOTS : CRYSTAL_SPOTS).slice().sort(() => Math.random() - .5);
+    for(const p of list){ if(pts.length >= q.count) break; if(!usedPickupSpot(p[0], p[1])) pts.push({x:p[0], y:p[1]}); }
+    let tries = 0; while(pts.length < q.count && tries++ < 160){
+      const a = rnd(TAU), r = Math.sqrt(Math.random()) * meta.r, x = clamp(meta.center[0] + Math.cos(a)*r, 50, W - 50), y = clamp(meta.center[1] + Math.sin(a)*r, 50, H - 50);
+      if(!isWalkable(x, y, 16) || insideLake(x, y, 22) || usedPickupSpot(x, y) || pts.some(p => Math.hypot(p.x - x, p.y - y) < 60)) continue; pts.push({x, y});
+    }
+  }
+  pts.forEach((p, i) => S.pickups.push({id:q.id + '_' + i, type:q.spawnType, x:p.x, y:p.y, alive:true, bob:i*1.3, aiq:true}));
+}
+async function generateWithLLM(){
+  const cfg = S.aiConfig, base = String(cfg.baseUrl || '').trim().replace(/\/+$/, '');
+  if(!/^https?:\/\//i.test(base) || !cfg.model || !cfg.key) throw new Error('AI 配置不完整');
+  const owner = S.flags.lamp ? LAMP_INFO[S.flags.lamp].label : '尚未选择', mem = S.flags.memory ? MEM_INFO[S.flags.memory].short : '尚未选择';
+  const prompt = '你是开放世界 RPG《众生纪》的 AI 导演。请根据玩家与当前世界状态，生成一段短小、有画面感、第二人称的奇遇。\n只输出一个 JSON 对象，不要 Markdown、不要解释。字段：\n- title：不超过 10 个汉字\n- story：60-100 个汉字，像游戏旁白，称呼玩家名字，融入当前世界状态，不要使用直角引号或双引号\n- type：只能是 collect_flowers、collect_crystals、collect_stars、visit_proxies 之一\n- count：2 到 4 的整数\n- rewardStar：20 到 60 的整数\n- rewardWish：5 到 15 的整数\n玩家名字：' + S.player.name + '\n玩家出身：' + ORIGINS[S.player.origin].name + '（' + ORIGINS[S.player.origin].sub + '）\n当前区域：' + regionAt(S.player.x, S.player.y).name + '\n星火归属：' + owner + '\n湖心记忆：' + mem + '\n世界氛围：' + aiWorldFlavor();
+  const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 16000);
+  let res;
+  try{
+    res = await fetch(base + '/chat/completions', {method:'POST', headers:{'Content-Type':'application/json', 'Authorization':'Bearer ' + cfg.key}, body:JSON.stringify({model:cfg.model, temperature:0.9, messages:[{role:'system', content:'你是一个只输出 JSON 的游戏叙事导演。'}, {role:'user', content:prompt}]}), signal:ctrl.signal});
+  } finally { clearTimeout(timer); }
+  if(!res.ok) throw new Error('模型接口返回 ' + res.status);
+  const data = await res.json(); const content = data && data.choices && data.choices[0] && data.choices[0].message ? String(data.choices[0].message.content || '') : '';
+  const m = content.match(/\{[\s\S]*\}/); if(!m) throw new Error('模型没有返回 JSON');
+  const spec = JSON.parse(m[0]); if(!AI_TYPE_META[spec.type]) throw new Error('模型返回了不支持的任务类型');
+  return spec;
+}
+async function generateAiQuest(){
+  if(aiBusy) return; aiBusy = true; renderAiModal();
+  let spec = null, usedLLM = false, note = '';
+  if(S.aiConfig.key){
+    try{ spec = await generateWithLLM(); usedLLM = true; }
+    catch(err){ console.warn('[AI Director] 大模型调用失败，回退本地引擎：' + (err && err.message)); note = '大模型暂时没有回应，本段奇遇已由本地叙事引擎接管。'; }
+  }
+  if(!spec){ await sleep(680); spec = generateLocalSpec(); }
+  const q = buildQuestFromSpec(spec, usedLLM, note); if(!q){ aiBusy = false; renderAiModal(); return; }
+  S.aiQuest = q; spawnAiPickups(q); aiBusy = false;
+  addFeed('AI 导演为「' + S.player.name + '」写下一段奇遇：「' + q.title + '」——' + q.objective + '。', 'ai');
+  toast('✧ AI 奇遇已生成：' + q.title); renderAiModal(); updateHUD(); burst(S.player.x, S.player.y - 30, '#f6d38b', 16);
+}
+function checkAiQuest(){
+  const q = S.aiQuest; if(!q || q.done) return;
+  if(q.progress >= q.count){
+    q.done = true; S.res.star += q.reward.star; S.res.wish += q.reward.wish;
+    addFeed('AI 奇遇「' + q.title + '」完成。星屑 +' + q.reward.star + '，愿力 +' + q.reward.wish + '。', 'ai');
+    toast('✦ AI 奇遇完成：' + q.title + ' · 星屑 +' + q.reward.star + '，愿力 +' + q.reward.wish, 'good');
+    burst(S.player.x, S.player.y - 30, '#7fe3d4', 24, 140); updateHUD();
+    if($('#aiModal').classList.contains('show')) renderAiModal();
+  }
+}
+function noteProxyVisit(npcId){
+  const q = S.aiQuest; if(!q || q.done || q.type !== 'visit_proxies') return;
+  if(q.visited.includes(npcId)) return; q.visited.push(npcId); q.progress = Math.min(q.count, q.visited.length);
+  addFloater(NPCS[npcId].x, NPCS[npcId].y - 78, 'AI 奇遇 ' + q.progress + '/' + q.count, '#7fe3d4');
+  updateHUD(); checkAiQuest();
+}
+function aiQuestBodyHTML(){
+  const q = S.aiQuest;
+  if(aiBusy) return '<div class="ai-thinking">AI 导演正在读你的这条世界线，编织一段还没发生的事<span class="dots"></span></div>';
+  if(!q) return '<div class="ai-empty"><div class="orb">✧</div><b>你的这条世界线，还没有人写过</b><span>点下面的按钮，AI 导演会结合你的名字、位置、阵营倾向与已发生的选择，写一段此刻只属于你的奇遇。</span></div>';
+  return '<div class="ai-quest ' + (q.done ? 'done' : '') + '"><div class="aq-top"><div class="aq-title">' + esc(q.title) + '</div><div class="aq-state ' + (q.done ? 'done' : '') + '">' + (q.done ? '已完成' : '进行中') + ' · ' + (q.usedLLM ? 'AI 生成' : '本地引擎') + '</div></div><p class="aq-story">' + esc(q.story) + '</p><div class="aq-obj"><b>目标：</b>' + esc(q.objective) + '</div><div class="aq-prog"><i style="width:' + Math.round(Math.min(q.progress, q.count) / q.count * 100) + '%"></i></div><div class="aq-meta"><span>进度 ' + Math.min(q.progress, q.count) + ' / ' + q.count + '</span><span>报酬：星屑 +' + q.reward.star + ' · 愿力 +' + q.reward.wish + '</span></div></div>' + (q.note ? '<div class="tiny" style="margin:-4px 0 8px">' + esc(q.note) + '</div>' : '');
+}
+function renderAiModal(){
+  const cfg = S.aiConfig, on = !!(cfg.key && cfg.model && /^https?:\/\//i.test(cfg.baseUrl || ''));
+  const badge = $('#aiEngineBadge'); badge.textContent = on ? '已接入大模型' : '本地叙事引擎'; badge.className = 'badge' + (on ? ' on' : '');
+  $('#aiEngineText').textContent = on ? (cfg.model + ' · 由浏览器直连，失败自动回退本地') : '离线可玩 · 在下方配置 Key 后可调用真实大模型';
+  $('#aiBody').innerHTML = aiQuestBodyHTML();
+  const btn = $('#aiGenBtn'); btn.disabled = aiBusy; btn.textContent = aiBusy ? 'AI 导演正在编织奇遇…' : (S.aiQuest ? '✦ 换一段奇遇' : '✦ 让 AI 导演写一段奇遇');
+}
+function syncAiInputs(){ $('#aiBase').value = S.aiConfig.baseUrl || ''; $('#aiModel').value = S.aiConfig.model || ''; $('#aiKey').value = S.aiConfig.key || ''; }
+function openAiModal(){ if(!S.started || S.dialogueOpen) return; syncAiInputs(); renderAiModal(); $('#aiModal').classList.add('show'); }
+
+// ---------- 旅者手记 ----------
+function questLogHTML(){
+  const rows = [];
+  rows.push('<div class="ql-row' + (S.mainStage >= 5 ? ' done' : '') + '"><span>主线 · ' + MAIN[S.mainStage].title + '</span><span>' + (S.mainStage >= 5 ? '已抵达结局' : '进行中') + '</span></div>');
+  for(const id of Object.keys(SIDE_DEFS)){ const d = SIDE_DEFS[id], st = S.side[id] ? S.side[id].status : 'none'; rows.push('<div class="ql-row' + (st === 'done' ? ' done' : '') + '"><span>委托 · ' + d.title + ' <small style="color:#8492ad">（' + (st === 'done' ? '已完成' : st === 'active' ? '进行中' : '未接取') + '）</small></span><span>' + (st === 'done' ? '✓' : st === 'active' ? '进行中' : '—') + '</span></div>'); }
+  if(S.aiQuest) rows.push('<div class="ql-row' + (S.aiQuest.done ? ' done' : '') + '"><span>AI 奇遇 · ' + esc(S.aiQuest.title) + '</span><span>' + (S.aiQuest.done ? '已完成' : Math.min(S.aiQuest.progress, S.aiQuest.count) + '/' + S.aiQuest.count) + '</span></div>');
+  return '<div class="quest-log">' + rows.join('') + '</div>';
+}
+function codexBodyHTML(){
+  return '<p class="sheet-desc">一个把「玩家即 NPC」「选择即世界」「AI 导演」缝进同一套循环的开放世界 RPG 原型。下面是操作方式、当前进度与后续产品蓝图。</p>' +
+    '<div class="codex-section"><h3>怎么玩</h3><div class="key-table">' +
+    '<div class="key-row"><kbd>W A S D</kbd><span>移动（方向键同样可用）</span></div><div class="key-row"><kbd>Shift</kbd><span>疾行</span></div>' +
+    '<div class="key-row"><kbd>E</kbd><span>交谈 / 调查（靠近目标时）</span></div><div class="key-row"><kbd>空格</kbd><span>释放星辉，净化雾影</span></div>' +
+    '<div class="key-row"><kbd>R</kbd><span>驻界成为 NPC / 收回代理</span></div><div class="key-row"><kbd>Q</kbd><span>召唤 AI 导演写一段奇遇</span></div>' +
+    '<div class="key-row"><kbd>M</kbd><span>打开旅者手记</span></div><div class="key-row"><kbd>1 – 4</kbd><span>对话时快速选择</span></div></div>' +
+    '<p class="tiny" style="margin-top:9px">触屏设备：左下摇杆移动，右下「互动 / 星辉」按钮；底部快捷栏同样可用。</p></div>' +
+    '<div class="codex-section"><h3>当前世界线</h3>' + questLogHTML() + '</div>' +
+    '<div class="codex-section"><h3>设计蓝图：为什么它和普通开放世界不一样</h3><div class="blueprint">' +
+    '<div class="bp-item"><b>① 驻界代理：把每个玩家变成可持续的内容</b><span>传统 MMO 的 NPC 是策划写死的；这里每个玩家离线时都会留下一个带角色形象、语气与职责的 AI 代理。代理接待别人 → 产生愿力与故事 → 玩家上线后回收收益。世界的「人气」不再依赖同时在线人数，而依赖玩家留下的角色。</span></div>' +
+    '<div class="bp-item"><b>② 世界记忆：选择汇聚成公共事实</b><span>每条主线抉择写入不可篡改的事件日志：多数派决定公共世界的样子（灯归谁、湖心记忆是否公开），少数派保留在分叉世界线中，可被其他旅者「路过」体验。任务没有唯一解，结局由世界线状态组合而成。</span></div>' +
+    '<div class="bp-item"><b>③ AI 导演：无限任务树</b><span>当世界分叉到固定任务写不过来时，AI 导演读取玩家画像、阵营倾向、位置和已发生事件，生成带类型约束的奇遇（采集 / 拜访 / 探索），并可由服务端校验奖励与安全性。原型默认使用内置模板化叙事引擎，可接入 OpenAI 兼容大模型。</span></div>' +
+    '<div class="bp-item"><b>④ 角色工坊：Roblox 式的 UGC 外延</b><span>下一步开放「驻界角色模板」与「委托卡」：玩家自定义职业、台词、交付物与回礼，经审核后进入世界池；被其他旅者完成后，创作者获得分成与署名。这让内容供给随玩家数量一起增长。</span></div></div></div>' +
+    '<div class="codex-section"><h3>正式联机版的技术落点</h3><p class="tiny">实时同步：Photon / Colyseus / 自建 WebSocket + 状态同步；世界线：按关键选择对玩家分片（shard），公共层用事件日志 + 定时结算多数派；AI 代理：玩家人设卡 + 长期记忆摘要 + 工具白名单 + 输出护栏，离线时由服务端托管；UGC：模板化任务 DSL、审核队列与创作者分账。原型为单机离线演示：其他驻界者、访客与社群共识为本地模拟，未连接真实服务器。</p></div>' +
+    '<div class="sheet-actions"><button id="codexRestart" class="btn-ghost">重新开始</button><button id="codexCloseBtn" class="btn-primary">继续旅程</button></div>';
+}
+function openCodexModal(){ if(!S.started || S.dialogueOpen) return; $('#codexBody').innerHTML = codexBodyHTML(); $('#codexModal').classList.add('show'); }
+
+// ---------- 角色创建 / 开始 / 重开 ----------
+function renderCreatorOptions(){
+  $('#originGrid').innerHTML = Object.keys(ORIGINS).map(k => { const o = ORIGINS[k]; return '<button class="origin-card ' + (creatorDraft.origin === k ? 'sel' : '') + '" data-origin="' + k + '"><b>' + o.name + '<i>' + o.sub + '</i></b><span>' + o.desc + '</span></button>'; }).join('');
+  $('#hairRow').innerHTML = HAIR_NAMES.map((n, i) => '<button class="hair-btn ' + (creatorDraft.hair === i ? 'sel' : '') + '" data-hair="' + i + '">' + n + '</button>').join('');
+  $('#colorRow').innerHTML = PALETTE.map(c => '<button class="swatch ' + (creatorDraft.color === c.hex ? 'sel' : '') + '" data-color="' + c.hex + '" title="' + c.name + '" style="background:' + c.hex + '"></button>').join('');
+  const o = ORIGINS[creatorDraft.origin];
+  $('#previewName').textContent = (creatorDraft.name || '无名旅者').trim() || '无名旅者'; $('#previewSub').textContent = o.name + ' · ' + o.sub;
+}
+function openCreator(){
+  const d = lastCreatorDraft || {name:'星野', origin:'guardian', hair:0, color:'#f6d38b'};
+  creatorDraft = {name:d.name || '星野', origin:d.origin || 'guardian', hair:d.hair || 0, color:d.color || '#f6d38b'};
+  $('#nameInput').value = creatorDraft.name; renderCreatorOptions(); $('#splash').classList.remove('show'); $('#loreModal').classList.remove('show'); $('#creator').classList.add('show'); document.body.classList.add('in-creator');
+}
+function creatorSpec(){
+  const o = ORIGINS[creatorDraft.origin] || ORIGINS.guardian;
+  return {color:creatorDraft.color, hair:creatorDraft.hair, accent:o.color, origin:creatorDraft.origin, skin:'#f2cfb0'};
+}
+function drawCreatorPreview(t){
+  const cv = $('#avatarPreview'), c = cv.getContext('2d'), w = 320, h = 380, dpr = view.dpr || 1;
+  c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
+  const spec = creatorSpec(), o = ORIGINS[creatorDraft.origin] || ORIGINS.guardian;
+  drawGlow(c, spec.accent, 160, 180, 150, .22 + .04*Math.sin(t*1.8));
+  c.save(); c.strokeStyle = rgba(spec.accent, .3); c.lineWidth = 1.5; c.beginPath(); c.arc(160, 186, 112 + Math.sin(t*1.2)*4, 0, TAU); c.stroke(); c.strokeStyle = rgba(spec.accent, .15); c.beginPath(); c.arc(160, 186, 136, 0, TAU); c.stroke();
+  for(let i = 0; i < 10; i++){ const a = i*TAU/10 + t*.16, r = 118 + (i % 2)*18; const x = 160 + Math.cos(a)*r, y = 186 + Math.sin(a)*r*.86; c.fillStyle = rgba(i % 2 ? '#fff4dc' : spec.accent, .55 + .3*Math.sin(t*2 + i)); c.beginPath(); c.arc(x, y, i % 2 ? 1.8 : 2.6, 0, TAU); c.fill(); }
+  c.restore();
+  c.save(); c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(160, 346, 76, 16, 0, 0, TAU); c.fill(); c.strokeStyle = rgba(spec.accent, .45); c.lineWidth = 2; c.beginPath(); c.ellipse(160, 346, 88 + Math.sin(t*2)*4, 20 + Math.sin(t*2)*2, 0, 0, TAU); c.stroke(); c.restore();
+  const prop = {guardian:'staff', scavenger:'tool', dreamer:'leaf', merchant:'bag'}[creatorDraft.origin] || 'staff';
+  drawCharacter(c, 160, 344, spec, Math.PI/2, t, {scale:3.15, prop, seed:0});
+  drawGlow(c, spec.accent, 238, 150 + Math.sin(t*1.8)*7, 26, .5); c.save(); c.translate(238, 150 + Math.sin(t*1.8)*7); c.rotate(t*.5); c.fillStyle = '#fff4dc'; c.beginPath(); for(let i = 0; i < 8; i++){ const a = i*Math.PI/4, r = i % 2 ? 3 : 8; c.lineTo(Math.cos(a)*r, Math.sin(a)*r); } c.closePath(); c.fill(); c.restore();
+}
+function seedInitialFeed(){
+  S.feed = [];
+  const seed = [
+    ['众生界 · 第七夜：引路灯仍未点亮，栖星镇在等一位旅者。', 'world'],
+    ['驻界者「阿岚」的代理已在雾语林当值 6 小时，接待了 23 位旅者。', 'proxy'],
+    ['旅者「迟夏」在另一条世界线里，把星火交给了拾荒团。', 'echo'],
+    ['旅者「北岛」把一页诗留在了雾语林最老的树下。', 'echo']
+  ];
+  for(const f of seed) S.feed.push({text:f[0], type:f[1]});
+  renderFeed();
+}
+function startGameFromCreator(){
+  const name = (($('#nameInput').value || '').trim() || '星野').slice(0, 10); creatorDraft.name = name;
+  const cfg = S.aiConfig; S = freshState(); S.aiConfig = cfg; initEntities();
+  const o = ORIGINS[creatorDraft.origin] || ORIGINS.guardian;
+  S.player = {name, origin:creatorDraft.origin, hair:creatorDraft.hair, color:creatorDraft.color, x:1450, y:1218, facing:Math.PI/2, hp:100, maxHp:100};
+  S.align[o.align] += 1; S.started = true; lastCreatorDraft = {name, origin:creatorDraft.origin, hair:creatorDraft.hair, color:creatorDraft.color};
+  document.body.classList.remove('in-creator'); document.body.classList.add('started'); document.body.classList.remove('mode-npc');
+  $$('.overlay').forEach(el => el.classList.remove('show'));
+  drawBust($('#avatarMini').getContext('2d'), playerSpec());
+  seedInitialFeed(); addFeed('旅者「' + name + '」踏入众生界。', 'system');
+  updateHUD(); drawMinimap(); showRegionBanner(REGIONS[2]);
+  toast('欢迎来到众生界，' + name + '。', 'good');
+  setTimeout(() => { if(S.started) toast('先去找广场北边的守灯人「闻灯」吧，跟着金色箭头走。'); }, 1500);
+}
+function restartGame(){
+  const cfg = S.aiConfig; window.clearTimeout(window.__endingTimer);
+  S = freshState(); S.aiConfig = cfg; initEntities(); AMBIENT = []; initAmbient(); D.node = null; S.dialogueOpen = false; aiBusy = false; screenShake = 0; nearInteract = null;
+  npcDraft = {role:'lampmaker', intro:''}; document.body.classList.remove('started', 'mode-npc', 'in-creator'); resetKeys();
+  $$('.overlay').forEach(el => el.classList.remove('show')); $('#toastWrap').innerHTML = '';
+  openCreator();
+}
+
+// ---------- 玩法更新：移动 / 战斗 / 交互 ----------
+function resetKeys(){ for(const k in keys) keys[k] = false; joy.active = false; joy.x = 0; joy.y = 0; const kb = $('#joyKnob'); if(kb) kb.style.transform = 'translate(0px,0px)'; }
+function isPaused(){ return !!D.node || !!document.querySelector('.overlay.show:not(#dlgOverlay)'); }
+function tryMove(obj, dx, dy, r){ let moved = false; if(isWalkable(obj.x + dx, obj.y, r)){ obj.x += dx; moved = true; } if(isWalkable(obj.x, obj.y + dy, r)){ obj.y += dy; moved = true; } return moved; }
+function fireStar(){
+  if(!S.started || S.mode !== 'player' || isPaused()) return;
+  const now = performance.now(); if(now - lastShot < 300) return; lastShot = now;
+  const p = S.player; let dir = p.facing;
+  if(mouse.active && now - mouse.lastMove < 4000){ mouse.wx = mouse.x + view.cam.x; mouse.wy = mouse.y + view.cam.y; dir = Math.atan2(mouse.wy - (p.y - 26), mouse.wx - p.x); }
+  p.facing = dir; const sx = p.x + Math.cos(dir)*22, sy = p.y - 26 + Math.sin(dir)*14;
+  S.projectiles.push({x:sx, y:sy, vx:Math.cos(dir)*560, vy:Math.sin(dir)*560, life:.95, r:8, trail:[]});
+  burst(sx, sy, '#ffe7ad', 5, 55);
+}
+function killEnemy(e){
+  e.alive = false; e.respawn = 42; burst(e.x, e.y - 24, '#d9c7ff', 26, 170); addFloater(e.x, e.y - 56, '雾影散去', '#d9c7ff');
+  S.res.wish += 1; S.pickups.push({id:'drop_' + e.id + '_' + Date.now(), type:'star', x:e.x, y:e.y, alive:true, bob:rnd(TAU)});
+  addFeed('你净化了' + regionAt(e.x, e.y).name + '的一只雾影，获得 1 愿力。', 'system'); updateHUD();
+}
+function updateProjectiles(dt){
+  for(const pr of S.projectiles){
+    pr.trail.unshift({x:pr.x, y:pr.y}); if(pr.trail.length > 7) pr.trail.pop();
+    pr.x += pr.vx*dt; pr.y += pr.vy*dt; pr.life -= dt;
+    if(!isWalkable(pr.x, pr.y, 4)){ pr.life = 0; burst(pr.x, pr.y, '#ffe7ad', 6, 60); continue; }
+    for(const e of S.enemies){
+      if(!e.alive) continue;
+      if(Math.hypot(pr.x - e.x, pr.y - (e.y - 22)) < e.r + 10){
+        e.hp -= 34; e.hitT = .15; e.atkCd = Math.max(e.atkCd, .4); tryMove(e, pr.vx*.05, pr.vy*.05, 12);
+        burst(e.x, e.y - 24, '#b79cff', 12, 140); addFloater(e.x, e.y - 60, '-34', '#fff3d6'); pr.life = 0;
+        if(e.hp <= 0) killEnemy(e); break;
+      }
+    }
+  }
+  S.projectiles = S.projectiles.filter(p => p.life > 0);
+}
+function updateEffects(dt){
+  for(const p of S.particles){ p.x += p.vx*dt; p.y += p.vy*dt; p.vy += (p.g || 0)*dt; p.life -= dt; }
+  S.particles = S.particles.filter(p => p.life > 0);
+  for(const f of S.floaters){ f.y -= 28*dt; f.life -= dt; }
+  S.floaters = S.floaters.filter(f => f.life > 0);
+  if(S.projectiles.some(p => p.life <= 0)) S.projectiles = S.projectiles.filter(p => p.life > 0);
+}
+function knockOut(){
+  const lost = Math.min(10, S.res.star); S.res.star -= lost; S.player.hp = 55; S.player.x = 1450; S.player.y = 1156; S.player.facing = Math.PI/2; S.projectiles = []; screenShake = 0; hurtT = 2; S.region = 'town';
+  addFloater(S.player.x, S.player.y - 50, '醒来时已回到栖星镇', '#ffe3a3'); toast('你被雾影击退了……醒来时已回到栖星镇（星屑 -' + lost + '）。'); addFeed('你在雾影的围攻中退回了栖星镇。星屑 -' + lost + '。', 'system'); showRegionBanner(REGIONS[2]); updateHUD();
+}
+function updateEnemies(dt){
+  const p = S.player, pr = regionAt(p.x, p.y).id;
+  for(const e of S.enemies){
+    if(!e.alive){ e.respawn -= dt; if(e.respawn <= 0 && Math.hypot(p.x - e.hx, p.y - e.hy) > 430){ e.alive = true; e.hp = e.maxHp; e.x = e.hx; e.y = e.hy; } continue; }
+    e.atkCd = Math.max(0, e.atkCd - dt); e.hitT = Math.max(0, e.hitT - dt);
+    const d = Math.hypot(p.x - e.x, p.y - e.y), fromHome = Math.hypot(e.x - e.hx, e.y - e.hy);
+    const chase = S.mode === 'player' && pr !== 'town' && d < 240 && d > 0 && fromHome < 430;
+    if(chase){
+      const sp = 74; tryMove(e, (p.x - e.x)/d*sp*dt, (p.y - e.y)/d*sp*dt, 12);
+      if(d < e.r + 24 && e.atkCd <= 0 && hurtT <= 0){ e.atkCd = 1.15; hurtT = .85; p.hp = Math.max(0, p.hp - 8); addFloater(p.x, p.y - 52, '-8', '#ff8a70'); screenShake = 6; burst(p.x, p.y - 26, '#ff8a70', 8, 90); updateHUD(); if(p.hp <= 0) knockOut(); }
+    } else if(fromHome > 8){ tryMove(e, (e.hx - e.x)/fromHome*42*dt, (e.hy - e.y)/fromHome*42*dt, 12); }
+  }
+}
+function collectPickups(){
+  const p = S.player;
+  for(const pk of S.pickups){
+    if(!pk.alive) continue;
+    if(pk.type === 'poem'){
+      if(!(S.side.nanfeng_poem && S.side.nanfeng_poem.status === 'active' && !S.hasPoem)) continue;
+      if(Math.hypot(p.x - pk.x, p.y - pk.y) > 36) continue;
+      pk.alive = false; S.hasPoem = true; addFloater(pk.x, pk.y - 22, '获得：被风藏起的诗', '#7fe3d4'); burst(pk.x, pk.y, '#7fe3d4', 16, 110); toast('找到了一页被风藏起的诗。带回去给南风吧。', 'good'); updateHUD(); continue;
+    }
+    if(Math.hypot(p.x - pk.x, p.y - pk.y) > 30) continue;
+    pk.alive = false; let label = '', color = '#ffe3a3';
+    if(pk.type === 'star'){ S.res.star += 3; label = '+3 星屑'; color = '#ffe3a3'; }
+    else if(pk.type === 'crystal'){ S.inv.crystal++; label = '+1 烬晶'; color = '#ffb066'; }
+    else if(pk.type === 'flower'){ S.inv.flower++; label = '+1 夜光花'; color = '#ffd27a'; }
+    addFloater(pk.x, pk.y - 24, label, color); burst(pk.x, pk.y, color, 10, 82);
+    const q = S.aiQuest; if(pk.aiq && q && !q.done){ q.progress = Math.min(q.count, q.progress + 1); addFloater(pk.x, pk.y - 44, 'AI 奇遇 ' + q.progress + '/' + q.count, '#7fe3d4'); checkAiQuest(); }
+    updateHUD();
+  }
+}
+function findNearInteract(){
+  if(S.mode !== 'player') return null; const p = S.player; let best = null, bd = 78;
+  for(const n of Object.values(NPCS)){ const d = Math.hypot(p.x - n.x, p.y - n.y); if(d < bd){ bd = d; best = {type:'npc', id:n.id, label:(n.proxy ? '与驻界者「' + n.name + '」交谈（本尊离线，AI 代理）' : '与「' + n.name + '」交谈')}; } }
+  const da = Math.hypot(p.x - ALTAR.x, p.y - (ALTAR.y + 40)); if(da < 86 && da < bd){ bd = da; best = {type:'altar', label:'查看星陨台'}; }
+  return best;
+}
+function updateInteract(){
+  nearInteract = findNearInteract(); const hint = $('#interactHint');
+  if(nearInteract){ $('#interactText').textContent = nearInteract.label; hint.classList.add('show'); } else hint.classList.remove('show');
+}
+function doInteract(){
+  if(!S.started || S.mode !== 'player' || isPaused()) return;
+  nearInteract = findNearInteract(); if(!nearInteract) return;
+  if(nearInteract.type === 'npc') openTalk(nearInteract.id);
+  else if(nearInteract.type === 'altar') openDialogue(talkAltar());
+}
+function update(dt, t){
+  if(isPaused()) return;
+  if(S.mode === 'npc'){ updateNpcMode(dt); updateProjectiles(dt); updateEffects(dt); return; }
+  const p = S.player; let ix = 0, iy = 0;
+  if(keys['w'] || keys['arrowup']) iy -= 1; if(keys['s'] || keys['arrowdown']) iy += 1; if(keys['a'] || keys['arrowleft']) ix -= 1; if(keys['d'] || keys['arrowright']) ix += 1;
+  if(joy.active){ ix += joy.x; iy += joy.y; }
+  const len = Math.hypot(ix, iy); if(len > 1){ ix /= len; iy /= len; }
+  if(len > .08){ p.facing = Math.atan2(iy, ix); const sp = keys['shift'] ? 330 : 215; tryMove(p, ix*sp*dt, iy*sp*dt, 10); }
+  const reg = regionAt(p.x, p.y); if(reg.id !== S.region){ S.region = reg.id; showRegionBanner(reg); }
+  if(reg.id === 'town' && p.hp < p.maxHp) p.hp = Math.min(p.maxHp, p.hp + 2*dt);
+  if(hurtT > 0) hurtT -= dt; if(screenShake > 0) screenShake = Math.max(0, screenShake - dt*28);
+  collectPickups(); updateEnemies(dt); updateProjectiles(dt); updateEffects(dt); updateInteract();
+}
+
+// ---------- 配置 / 事件绑定 ----------
+function loadAiConfig(){
+  try{ const raw = localStorage.getItem(SAVE_AI_KEY); if(raw){ const c = JSON.parse(raw); if(c && typeof c === 'object'){ S.aiConfig = {baseUrl:String(c.baseUrl || 'https://api.openai.com/v1'), model:String(c.model || 'gpt-4o-mini'), key:String(c.key || '')}; } } }catch(err){}
+}
+function saveAiConfig(){
+  S.aiConfig = {baseUrl:($('#aiBase').value.trim() || 'https://api.openai.com/v1'), model:($('#aiModel').value.trim() || 'gpt-4o-mini'), key:$('#aiKey').value.trim()};
+  try{ localStorage.setItem(SAVE_AI_KEY, JSON.stringify(S.aiConfig)); }catch(err){}
+  renderAiModal(); toast(S.aiConfig.key ? 'AI 接入已保存（仅保存在当前浏览器本地）。' : '已保存设置；未填写 Key 时使用本地叙事引擎。', 'good');
+}
+function clearAiConfig(){
+  S.aiConfig.key = ''; try{ localStorage.removeItem(SAVE_AI_KEY); }catch(err){} syncAiInputs(); renderAiModal(); toast('已清除本地保存的 API Key。');
+}
+function bindEvents(){
+  // 对话
+  $('#dlgChoices').addEventListener('click', e => { const b = e.target.closest('.choice-btn'); if(!b || b.disabled) return; chooseDlg(parseInt(b.dataset.i, 10)); });
+  $('#dlgClose').addEventListener('click', closeDialogue);
+  // 通用关闭
+  document.addEventListener('click', e => { const t = e.target.closest('[data-close]'); if(t){ const el = document.getElementById(t.dataset.close); if(el) el.classList.remove('show'); } });
+  // 开场与世界观
+  $('#startBtn').addEventListener('click', openCreator);
+  $('#loreBtn').addEventListener('click', () => $('#loreModal').classList.add('show'));
+  $('#loreStartBtn').addEventListener('click', openCreator);
+  $('#creatorClose').addEventListener('click', () => { $('#creator').classList.remove('show'); document.body.classList.remove('in-creator'); $('#splash').classList.add('show'); });
+  // 角色创建
+  $('#originGrid').addEventListener('click', e => { const b = e.target.closest('[data-origin]'); if(!b) return; creatorDraft.origin = b.dataset.origin; renderCreatorOptions(); });
+  $('#hairRow').addEventListener('click', e => { const b = e.target.closest('[data-hair]'); if(!b) return; creatorDraft.hair = parseInt(b.dataset.hair, 10); renderCreatorOptions(); });
+  $('#colorRow').addEventListener('click', e => { const b = e.target.closest('[data-color]'); if(!b) return; creatorDraft.color = b.dataset.color; renderCreatorOptions(); });
+  $('#nameInput').addEventListener('input', e => { creatorDraft.name = e.target.value; const o = ORIGINS[creatorDraft.origin]; $('#previewName').textContent = (creatorDraft.name || '').trim() || '无名旅者'; });
+  $('#nameInput').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); startGameFromCreator(); } });
+  $('#enterBtn').addEventListener('click', startGameFromCreator);
+  // HUD 与快捷栏
+  $('#btnAttack').addEventListener('click', fireStar); $('#btnTouchAttack').addEventListener('click', fireStar);
+  $('#btnInteract').addEventListener('click', doInteract); $('#btnTouchInteract').addEventListener('click', doInteract);
+  $('#btnNpc').addEventListener('click', openNpcModal); $('#btnNpcQuick').addEventListener('click', openNpcModal);
+  $('#btnAi').addEventListener('click', openAiModal); $('#btnAiQuick').addEventListener('click', openAiModal);
+  $('#btnCodex').addEventListener('click', openCodexModal);
+  $('#memWidget').addEventListener('click', () => { if(S.started && !D.node) openMemoryModal(); });
+  $('#minimap').addEventListener('click', () => { if(S.started && !D.node) openCodexModal(); });
+  // 驻界
+  $('#roleGrid').addEventListener('click', e => { const b = e.target.closest('.role-card'); if(!b) return; npcDraft.role = b.dataset.role; npcDraft.intro = pick(ROLE_DEFS[npcDraft.role].intros); renderNpcModal(); });
+  $('#npcReroll').addEventListener('click', () => { npcDraft.intro = pick(ROLE_DEFS[npcDraft.role].intros); $('#npcIntro').value = npcDraft.intro; $('#npcModal').classList.add('show'); });
+  $('#npcIntro').addEventListener('input', e => { npcDraft.intro = e.target.value.slice(0, 64); });
+  $('#npcConfirm').addEventListener('click', () => { const intro = (($('#npcIntro').value || '').trim() || pick(ROLE_DEFS[npcDraft.role].intros)).slice(0, 64); npcDraft.intro = intro; startProxy(npcDraft.role, intro); });
+  $('#npcCollectBtn').addEventListener('click', collectProxy);
+  $('#npcAccelBtn').addEventListener('click', () => { if(S.mode !== 'npc' || isPaused()) return; spawnNpcVisitor(); S.npcMode.nextIn = Math.min(S.npcMode.nextIn, rnd(.9, 1.4)); });
+  // AI 奇遇
+  $('#aiGenBtn').addEventListener('click', generateAiQuest);
+  $('#aiSaveCfg').addEventListener('click', saveAiConfig);
+  $('#aiClearCfg').addEventListener('click', clearAiConfig);
+  // 结局
+  $('#endingClose').addEventListener('click', () => $('#ending').classList.remove('show'));
+  $('#endingRestart').addEventListener('click', restartGame);
+  $('#endingCopy').addEventListener('click', copyWorldline);
+  // 键盘
+  window.addEventListener('keydown', e => {
+    const tag = (e.target && e.target.tagName || '').toLowerCase(); if(tag === 'input' || tag === 'textarea') return;
+    const k = e.key.toLowerCase();
+    if(k === 'escape'){
+      if(D.node){ closeDialogue(); return; }
+      const open = Array.from(document.querySelectorAll('.overlay.show')).filter(el => !['splash', 'creator', 'ending'].includes(el.id));
+      if(open.length) open[open.length - 1].classList.remove('show');
+      return;
+    }
+    if(D.node){ if(['1','2','3','4','5'].includes(k)){ chooseDlg(parseInt(k, 10) - 1); e.preventDefault(); } return; }
+    if(!S.started) return;
+    if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift',' '].includes(k)){ if(isPaused()) return; e.preventDefault(); keys[k] = true; }
+    if(k === ' ') fireStar();
+    else if(k === 'e') doInteract();
+    else if(k === 'r'){ if(!isPaused()) openNpcModal(); }
+    else if(k === 'q'){ if(!isPaused()) openAiModal(); }
+    else if(k === 'm'){ if(!isPaused()) openCodexModal(); }
+  });
+  window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+  window.addEventListener('blur', resetKeys);
+  // 鼠标瞄准 / 点击画布释放星辉
+  window.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.lastMove = performance.now(); mouse.active = true; });
+  $('#game').addEventListener('pointerdown', e => { if(e.pointerType !== 'mouse' || !S.started || S.mode !== 'player' || isPaused()) return; mouse.x = e.clientX; mouse.y = e.clientY; mouse.lastMove = performance.now(); fireStar(); });
+  // 虚拟摇杆
+  const jb = $('#joystick'), jk = $('#joyKnob');
+  const joyMove = e => { if(!joy.active) return; const r = jb.getBoundingClientRect(), cx = r.left + r.width/2, cy = r.top + r.height/2, max = r.width*.34; let dx = e.clientX - cx, dy = e.clientY - cy; const m = Math.hypot(dx, dy); if(m > max){ dx = dx/m*max; dy = dy/m*max; } joy.x = dx/max; joy.y = dy/max; jk.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; };
+  jb.addEventListener('pointerdown', e => { if(S.mode === 'npc') return; joy.active = true; joy.id = e.pointerId; try{ jb.setPointerCapture(e.pointerId); }catch(err){} joyMove(e); e.preventDefault(); });
+  jb.addEventListener('pointermove', e => { if(joy.active && e.pointerId === joy.id) joyMove(e); });
+  const joyEnd = e => { if(joy.active && e.pointerId === joy.id){ joy.active = false; joy.x = 0; joy.y = 0; jk.style.transform = 'translate(0px,0px)'; } };
+  jb.addEventListener('pointerup', joyEnd); jb.addEventListener('pointercancel', joyEnd);
+  window.addEventListener('resize', onResize);
+}
+function onResize(){
+  resizeCanvas(); const pv = $('#avatarPreview'); pv.width = 320 * view.dpr; pv.height = 380 * view.dpr;
+}
+// 旅者手记内动态按钮（通过事件委托）
+document.addEventListener('click', e => {
+  if(e.target && e.target.id === 'codexRestart'){ restartGame(); }
+  else if(e.target && e.target.id === 'codexCloseBtn'){ $('#codexModal').classList.remove('show'); }
+});
+
+// ---------- 主循环与初始化 ----------
+let lastFrameT = performance.now();
+function frame(now){
+  const dt = Math.min(.05, Math.max(.001, (now - lastFrameT) / 1000)); lastFrameT = now; gameT = now / 1000; const t = gameT;
+  if(!S.started){ drawWorld(t, dt, true); updateAmbient(dt); }
+  else { update(dt, t); drawWorld(t, dt, false); updateAmbient(dt); }
+  if($('#creator').classList.contains('show')) drawCreatorPreview(t);
+  hudT += dt; if(hudT > .2){ hudT = 0; if(S.started) tickHUD(); }
+  mmT += dt; if(mmT > .15){ mmT = 0; if(S.started) drawMinimap(); }
+  requestAnimationFrame(frame);
+}
+function init(){
+  onResize(); loadAiConfig(); initAmbient(); buildWorld(); buildMinimapBase(); initEntities(); renderFeed(); bindEvents();
+  // 首帧立即画一次，避免闪白
+  drawWorld(0, 0.016, true);
+  requestAnimationFrame(frame);
+}
+init();
+
+// 调试 / 自动化测试接口（不影响正常游玩）
+window.__game = {
+  get state(){ return S; },
+  get dialogue(){ return D.node; },
+  openTalk, chooseDlg, closeDialogue, openCreator, startGameFromCreator, restartGame,
+  openNpcModal, startProxy, collectProxy, spawnNpcVisitor, openAiModal, generateAiQuest, checkAiQuest,
+  openMemoryModal, openCodexModal, finishEnding, showEnding, copyWorldline, worldlineText,
+  setStage, shiftCommunity, talkAltar, openDialogue, teleport(x, y){ S.player.x = x; S.player.y = y; S.region = regionAt(x, y).id; },
+  fireStar, doInteract, isWalkable, regionAt, ROLE_DEFS, ENDINGS,
+  step(dt = .016, n = 1){ for(let i = 0; i < n; i++){ gameT += dt; if(S.started) update(dt, gameT); updateAmbient(dt); } },
+  refresh(){ drawWorld(gameT || 0, .016, !S.started); if($('#creator').classList.contains('show')) drawCreatorPreview(gameT || 0); updateHUD(); if(S.started) drawMinimap(); }
+};
+})();
+</script>
+</body>
+</html>
